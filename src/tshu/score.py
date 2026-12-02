@@ -310,7 +310,7 @@ def parse_model_display(model: str) -> tuple[str, str]:
     return (name, parts[0] if len(parts) > 1 else "Other")
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=None)
 def _load_packaged_asset(filename: str) -> str:
     """加载包内网页静态资源（模板与编译后的 Tailwind 样式，随 wheel 打包）。"""
     try:
