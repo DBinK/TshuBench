@@ -61,6 +61,18 @@ uvx --refresh --from git+https://github.com/DBinK/TshuBench tshu score \
 
 若已在本地克隆仓库，可使用 `uv sync` 安装开发依赖后直接执行 `uv run tshu ...` 与 `uv run pytest`。
 
+### 前端样式维护
+
+页面模板为 `src/tshu/web_template.html`（随 wheel 打包），样式由 Tailwind 静态编译产出（`src/tshu/web_tailwind.css`，已随仓库提交并打入 wheel）。生成榜单页时样式会被**内联进 HTML**，输出文件自包含、可任意移动。**修改模板中的工具类名后必须重新编译**，否则新类名没有对应样式：
+
+```bash
+# macOS arm64 获取 standalone CLI（单文件二进制，无需 Node）：
+curl -LO https://github.com/tailwindlabs/tailwindcss/releases/download/v3.4.17/tailwindcss-macos-arm64
+chmod +x tailwindcss-macos-arm64
+# 在 web/ 目录下编译，直接输出到包内（唯一一份，无同步问题）：
+tailwindcss-macos-arm64 -c tailwind.config.js -i src.css -o ../src/tshu/web_tailwind.css --minify
+```
+
 ---
 
 ## 社区贡献

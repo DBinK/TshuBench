@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<script>
+// 防 FOUC：首帧渲染前根据 localStorage（system/light/dark 三态）与系统偏好确定主题
+(function () {
+  var mode = 'system';
+  try { mode = localStorage.getItem('tshu-theme') || 'system'; } catch (_e) {}
+  var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('dark', dark);
+  document.querySelector('meta[name="color-scheme"]').setAttribute('content', dark ? 'dark' : 'light');
+})();
+</script>
+<title>TshuBench · 天书榜 | 中文大模型表达负担与结构膨胀评测</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2309090b'/%3E%3Crect x='1' y='1' width='30' height='30' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3Crect x='6' y='7' width='13' height='3.5' fill='%23ffffff'/%3E%3Crect x='10.75' y='10.5' width='3.5' height='14.5' fill='%23ffffff'/%3E%3Crect x='19' y='21.5' width='7' height='3.5' fill='%2334d399'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>__TAILWIND_CSS__</style>
+<!-- petite-vue 0.4.1：上游仓库已归档，但功能稳定、体积极小，有意选用作声明式渲染层 -->
+<script src="https://unpkg.com/petite-vue@0.4.1/dist/petite-vue.iife.js" defer></script>
+<style>
+:root {
+  --target-size: 24px;
+}
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+}
+
+* {
+  border-radius: 0 !important;
+}
+
+[v-cloak] {
+  display: none !important;
+}
+
+body {
+  background-color: #ffffff;
+  color: #18181b;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 0.9375rem;
+  overflow-wrap: break-word;
+}
+html.dark body {
+  background-color: #09090b;
+  color: #f4f4f5;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
+}
+
+:where(button, select, input[type="text"], [tabindex="0"]):focus-visible,
+a:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+html.dark :where(button, select, input[type="text"], [tabindex="0"]):focus-visible,
+html.dark a:focus-visible {
+  outline-color: #34d399;
+}
+
+.touch-target {
+  min-block-size: var(--target-size);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+code, pre, kbd, samp, .font-mono, td.effort, .effort, [data-mono], .metric-cell {
+  font-family: 'JetBrains Mono', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif !important;
+  font-feature-settings: 'tnum' on, 'zero' on;
+}
+
+/* Logo 内联 SVG 双态配色 */
+.logo-bg { fill: #ffffff; }
+.logo-fg { fill: #09090b; }
+.logo-stroke { stroke: #09090b; }
+html.dark .logo-bg { fill: #09090b; }
+html.dark .logo-fg { fill: #ffffff; }
+html.dark .logo-stroke { stroke: #ffffff; }
+
+/* 梯队语义色：亮底下加深保证对比度 */
+.tier-tag.t1 {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(5, 150, 105, 0.45);
+}
+.tier-tag.t2 {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(217, 119, 6, 0.45);
+}
+.tier-tag.t3 {
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(220, 38, 38, 0.45);
+}
+html.dark .tier-tag.t1 {
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+html.dark .tier-tag.t2 {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+html.dark .tier-tag.t3 {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.filter-btn {
+  background: transparent;
+  transition: all 0.12s ease;
+}
+.filter-btn:hover {
+  background-color: #f4f4f5;
+  color: #09090b;
+}
+.filter-btn.active {
+  background-color: #e4e4e7 !important;
+  color: #09090b !important;
+  font-weight: 700 !important;
+}
+html.dark .filter-btn:hover {
+  background-color: #18181b;
+  color: #ffffff;
+}
+html.dark .filter-btn.active {
+  background-color: #27272a !important;
+  color: #ffffff !important;
+}
+
+/* 排序激活列头：文字加深加粗 + 底部 accent 条，与 .filter-btn.active 的强调层级协调 */
+.sort-active .sort-btn {
+  color: #09090b !important;
+  font-weight: 700;
+}
+.sort-active {
+  background-color: #f4f4f5;
+  box-shadow: inset 0 -2px 0 #059669;
+}
+html.dark .sort-active .sort-btn {
+  color: #ffffff !important;
+}
+html.dark .sort-active {
+  background-color: #18181b;
+  box-shadow: inset 0 -2px 0 #34d399;
+}
+
+/* drawer 展开态的模型行：左侧 emerald accent 条 + 轻微底色 */
+tr.row-active td:first-child {
+  box-shadow: inset 3px 0 0 #059669;
+}
+tr.row-active td {
+  background-color: #fafafa;
+}
+html.dark tr.row-active td:first-child {
+  box-shadow: inset 3px 0 0 #34d399;
+}
+html.dark tr.row-active td {
+  background-color: #121215;
+}
+/* 移动端 sticky 列底色不透明会盖住行底色，单独覆盖 */
+@media (max-width: 767px) {
+  #leaderboard-table tbody tr.row-active td.col-rank,
+  #leaderboard-table tbody tr.row-active td.col-model {
+    background-color: #fafafa;
+  }
+}
+html.dark #leaderboard-table tbody tr.row-active td.col-rank,
+html.dark #leaderboard-table tbody tr.row-active td.col-model {
+  background-color: #121215;
+}
+
+#leaderboard-scroll {
+  container-type: inline-size;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#leaderboard-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 1040px;
+}
+
+.col-rank-width { width: 54px; }
+.col-score-width { width: 108px; }
+.col-effort-width { width: 90px; }
+.col-tier-width { width: 100px; }
+.col-metric-width { width: 80px; }
+
+.drawer-viewport {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 767px) {
+  #leaderboard-table {
+    min-width: 804px;
+  }
+  .col-rank-width { width: 42px; }
+  .col-model-width { width: 146px; }
+  .col-score-width { width: 82px; }
+  .col-effort-width { width: 74px; }
+  .col-tier-width { width: 84px; }
+  .col-metric-width { width: 62px; }
+
+  #leaderboard-table th.col-rank,
+  #leaderboard-table td.col-rank {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background-color: #ffffff;
+  }
+  #leaderboard-table th.col-model,
+  #leaderboard-table td.col-model {
+    position: sticky;
+    left: 42px;
+    z-index: 3;
+    background-color: #ffffff;
+    border-right: 1px solid #e4e4e7;
+    box-shadow: 6px 0 12px -4px rgba(0, 0, 0, 0.25);
+  }
+  #leaderboard-table thead th.col-rank,
+  #leaderboard-table thead th.col-model {
+    z-index: 5;
+    background-color: #fafafa;
+  }
+  #leaderboard-table tbody tr.model-row:hover td.col-rank,
+  #leaderboard-table tbody tr.model-row:hover td.col-model {
+    background-color: #f4f4f5;
+  }
+}
+html.dark #leaderboard-table th.col-rank,
+html.dark #leaderboard-table td.col-rank {
+  background-color: #09090b;
+}
+html.dark #leaderboard-table th.col-model,
+html.dark #leaderboard-table td.col-model {
+  background-color: #09090b;
+  border-right-color: #27272a;
+  box-shadow: 6px 0 12px -4px rgba(0, 0, 0, 0.7);
+}
+html.dark #leaderboard-table thead th.col-rank,
+html.dark #leaderboard-table thead th.col-model {
+  background-color: #121215;
+}
+html.dark #leaderboard-table tbody tr.model-row:hover td.col-rank,
+html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
+  background-color: #18181b;
+}
+</style>
+</head>
+<body class="min-h-screen text-zinc-900 dark:text-zinc-100 antialiased selection:bg-zinc-200 selection:text-zinc-950 dark:selection:bg-zinc-800 dark:selection:text-white">
+
+<div class="max-w-[1440px] mx-auto px-4 py-8 sm:px-6 sm:py-10" v-scope v-cloak>
+  <!-- Header / Topbar -->
+  <header class="mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+      <h1 class="flex items-center gap-2.5 sm:gap-3 text-2xl sm:text-3xl font-extrabold tracking-tight font-mono">
+        <svg aria-hidden="true" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0" viewBox="0 0 32 32">
+          <rect width="32" height="32" class="logo-bg"/>
+          <rect x="1" y="1" width="30" height="30" fill="none" class="logo-stroke" stroke-width="2"/>
+          <rect x="6" y="7" width="13" height="3.5" class="logo-fg"/>
+          <rect x="10.75" y="10.5" width="3.5" height="14.5" class="logo-fg"/>
+          <rect x="19" y="21.5" width="7" height="3.5" fill="#34d399"/>
+        </svg>
+        <span class="bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 px-3 font-mono font-black text-xl sm:text-2xl inline-flex items-center justify-center h-9 sm:h-10" style="font-weight: 900;">TshuBench</span>
+        <span class="text-zinc-950 dark:text-white text-2xl sm:text-3xl font-extrabold tracking-tight">天书榜</span>
+      </h1>
+      <div class="flex items-center gap-2.5 font-mono">
+        <div class="flex items-center border border-zinc-300 dark:border-zinc-700 divide-x divide-zinc-300 dark:divide-zinc-700 h-9 sm:h-10" role="group" aria-label="切换页面主题">
+          <button type="button" v-for="opt in themeOptions" :key="opt.mode" @click="setTheme(opt.mode)"
+            :aria-pressed="theme === opt.mode"
+            :class="{ active: theme === opt.mode }"
+            class="filter-btn touch-target px-2.5 sm:px-3 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 transition-colors inline-flex items-center justify-center h-full"
+            :title="'主题：' + opt.label">{{ opt.icon }}<span class="hidden sm:inline ml-1">{{ opt.label }}</span></button>
+        </div>
+        <a href="https://github.com/DBinK/TshuBench" target="_blank" rel="noopener" class="border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-500 text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white px-3.5 sm:px-4 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors h-9 sm:h-10">
+          <span>GitHub</span>
+          <span class="text-zinc-500">↗</span>
+        </a>
+        <a href="https://github.com/DBinK/TshuBench/blob/main/docs/methodology.md" target="_blank" rel="noopener" class="border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-500 text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white px-3.5 sm:px-4 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors h-9 sm:h-10">
+          <span>评测方案</span>
+          <span class="text-zinc-500">↗</span>
+        </a>
+      </div>
+    </div>
+    <p class="text-sm text-zinc-500 dark:text-zinc-400 font-sans py-3">当代大模型图一乐评测，鉴定模型还说不说人话</p>
+
+    <!-- Analytical Terminal Spec Strip -->
+    <div class="grid grid-cols-2 md:grid-cols-4 border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 divide-x divide-y md:divide-y-0 divide-zinc-200 dark:divide-zinc-800">
+      <div class="p-3 sm:p-4">
+        <div class="text-zinc-500 dark:text-zinc-400 text-xs font-sans tracking-wider">最近更新</div>
+        <div class="text-zinc-900 dark:text-zinc-100 font-bold text-sm sm:text-base md:text-lg font-mono mt-1">{{ generatedAt }}</div>
+      </div>
+      <div class="p-3 sm:p-4">
+        <div class="text-zinc-500 dark:text-zinc-400 text-xs font-sans tracking-wider">参评模型</div>
+        <div class="text-zinc-900 dark:text-zinc-100 font-bold text-sm sm:text-base md:text-lg font-mono mt-1">{{ rawData.length }} 款主流模型</div>
+      </div>
+      <div class="p-3 sm:p-4">
+        <div class="text-zinc-500 dark:text-zinc-400 text-xs font-sans tracking-wider">评测样本</div>
+        <div class="text-zinc-900 dark:text-zinc-100 font-bold text-sm sm:text-base md:text-lg font-mono mt-1">36 个场景 · 612 次评测</div>
+      </div>
+      <div class="p-3 sm:p-4">
+        <div class="text-zinc-500 dark:text-zinc-400 text-xs font-sans tracking-wider">打分引擎</div>
+        <div class="text-emerald-600 dark:text-emerald-400 font-bold text-sm sm:text-base md:text-lg font-mono mt-1">AST 确定性规则（无 LLM 裁判）</div>
+      </div>
+    </div>
+
+    <!-- Notice Strip -->
+    <div class="border-x border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-900/40 p-3.5 sm:p-4 text-sm text-zinc-600 dark:text-zinc-300 font-sans leading-relaxed">
+      <span class="text-emerald-600 dark:text-emerald-400 font-bold font-mono mr-1.5">[说明]</span> 本榜为工程趣味性观测基准，不构成严谨学术结论，具体表现请以实际业务体验为准。采用反向扣分制（分数越低表达越简洁，点击模型可展开详情）。欢迎提交 PR 贡献新指标与评测算法，下一代榜单正在规划开发中。
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div id="status-announcer" role="status" aria-live="polite" class="visually-hidden">{{ announcement }}</div>
+
+    <!-- Leaderboard Container -->
+    <div class="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+      <!-- Controls / Filters Docked Directly Atop Table -->
+      <div class="border-b border-zinc-200 dark:border-zinc-800 flex flex-col xl:flex-row items-stretch justify-between text-sm font-mono">
+        <div class="flex-1 min-w-0">
+          <input type="text" id="search-input" aria-label="搜索模型名称、厂商或底层代号" placeholder="🔍 搜索模型名称、厂商、底层代号..." @input="search = $event.target.value.trim()" class="touch-target w-full bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-500 px-4 py-3 text-sm font-sans border-b xl:border-b-0 xl:border-r border-zinc-200 dark:border-zinc-800 focus:bg-zinc-100 dark:focus:bg-zinc-900 transition-colors" />
+        </div>
+
+        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center">
+          <!-- Tier Filter -->
+          <div class="flex flex-wrap items-center border-b sm:border-b-0 sm:border-r border-zinc-200 dark:border-zinc-800 divide-x divide-zinc-200 dark:divide-zinc-800" id="tier-group" role="group" aria-label="按梯队筛选">
+            <button type="button" v-for="t in tierOptions" :key="t.value" @click="tier = t.value"
+              :aria-pressed="tier === t.value"
+              :class="{ active: tier === t.value }"
+              class="filter-btn touch-target px-3 sm:px-4 py-2.5 sm:py-3.5 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 transition-colors">{{ t.label }}</button>
+          </div>
+
+          <!-- Provider Filter -->
+          <div class="flex flex-wrap items-center divide-x divide-zinc-200 dark:divide-zinc-800" id="provider-group" role="group" aria-label="按厂商筛选">
+            <button type="button" v-for="p in providerOptions" :key="p.value" @click="provider = p.value"
+              :aria-pressed="provider === p.value"
+              :class="{ active: provider === p.value }"
+              class="filter-btn touch-target px-3 sm:px-4 py-2.5 sm:py-3.5 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 transition-colors">{{ p.label }}</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Table Scroll Hint (< md) -->
+      <div class="md:hidden border-b border-zinc-200 dark:border-zinc-800 px-3 py-2 bg-zinc-100/60 dark:bg-zinc-900/40 text-[11px] font-mono text-zinc-500 dark:text-zinc-400 flex items-center justify-between">
+        <span>← 左右滑动对比六维指标 · 点击表头排序</span>
+        <span class="text-emerald-600 dark:text-emerald-400">点击模型展开</span>
+      </div>
+
+      <!-- Unified Responsive Leaderboard Table -->
+      <div id="leaderboard-scroll" tabindex="0" role="region" aria-labelledby="leaderboard-caption" class="block overflow-x-auto">
+        <table class="w-full text-left" id="leaderboard-table">
+          <caption id="leaderboard-caption" class="visually-hidden">TshuBench 天书榜大模型评测排行榜</caption>
+          <colgroup>
+            <col class="col-rank-width">   <!-- 1: # -->
+            <col class="col-model-width">  <!-- 2: 模型与厂商 -->
+            <col class="col-score-width">  <!-- 3: 天书指数 -->
+            <col class="col-effort-width"> <!-- 4: 思考档位 -->
+            <col class="col-tier-width">   <!-- 5: 梯队 -->
+            <col class="col-metric-width"> <!-- 6: 长链推演 -->
+            <col class="col-metric-width"> <!-- 7: 排版膨胀 -->
+            <col class="col-metric-width"> <!-- 8: 报菜名 -->
+            <col class="col-metric-width"> <!-- 9: 套话模板 -->
+            <col class="col-metric-width"> <!-- 10: 决断推延 -->
+            <col class="col-metric-width"> <!-- 11: 防御叠甲 -->
+          </colgroup>
+          <thead>
+            <tr class="bg-zinc-100/90 dark:bg-zinc-900/90 text-xs md:text-sm text-zinc-600 dark:text-zinc-300">
+              <th scope="col" :aria-sort="ariaSort('rank')" :class="{ 'sort-active': sortKey === 'rank' }" class="col-rank p-0 text-center text-zinc-500 dark:text-zinc-400 font-mono border-b border-zinc-200 dark:border-zinc-800">
+                <button type="button" @click="sortBy('rank')" class="sort-btn w-full h-full py-3 md:py-3.5 px-1.5 md:px-3 inline-flex items-center justify-center gap-1 cursor-pointer hover:text-zinc-950 dark:hover:text-white">
+                  <span class="font-semibold text-xs md:text-sm">#</span>
+                  <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('rank') }}</span>
+                </button>
+              </th>
+              <th scope="col" :aria-sort="ariaSort('name')" :class="{ 'sort-active': sortKey === 'name' }" class="col-model p-0 text-left text-zinc-700 dark:text-zinc-200 font-semibold border-b border-zinc-200 dark:border-zinc-800">
+                <button type="button" @click="sortBy('name')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2.5 md:px-4 flex items-center gap-1 cursor-pointer hover:text-zinc-950 dark:hover:text-white text-left">
+                  <span class="font-semibold text-xs md:text-sm">模型</span>
+                  <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('name') }}</span>
+                </button>
+              </th>
+              <th scope="col" :aria-sort="ariaSort('tshu_score')" :class="{ 'sort-active': sortKey === 'tshu_score' }" class="p-0 text-center group border-b border-l border-zinc-200 dark:border-zinc-800">
+                <button type="button" @click="sortBy('tshu_score', '天书指数')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2 md:px-3 inline-flex flex-col items-center justify-center cursor-pointer hover:text-zinc-950 dark:hover:text-white">
+                  <span class="flex items-center gap-1">
+                    <span class="font-bold text-xs md:text-sm text-zinc-900 dark:text-zinc-100 group-hover:text-zinc-950 dark:group-hover:text-white whitespace-nowrap">天书指数</span>
+                    <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('tshu_score') }}</span>
+                  </span>
+                  <span class="text-[10px] md:text-[11px] text-emerald-600 dark:text-emerald-400 font-mono font-normal mt-0.5">越低越好</span>
+                </button>
+              </th>
+              <th scope="col" :aria-sort="ariaSort('effort')" :class="{ 'sort-active': sortKey === 'effort' }" class="p-0 text-center text-zinc-600 dark:text-zinc-300 font-medium border-b border-zinc-200 dark:border-zinc-800">
+                <button type="button" @click="sortBy('effort')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2 md:px-3 inline-flex items-center justify-center gap-1 cursor-pointer hover:text-zinc-950 dark:hover:text-white">
+                  <span class="font-semibold text-xs md:text-sm whitespace-nowrap">思考档位</span>
+                  <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('effort') }}</span>
+                </button>
+              </th>
+              <th scope="col" :aria-sort="ariaSort('tier')" :class="{ 'sort-active': sortKey === 'tier' }" class="p-0 text-center text-zinc-600 dark:text-zinc-300 font-medium border-b border-zinc-200 dark:border-zinc-800">
+                <button type="button" @click="sortBy('tier')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2 md:px-3 inline-flex items-center justify-center gap-1 cursor-pointer hover:text-zinc-950 dark:hover:text-white">
+                  <span class="font-semibold text-xs md:text-sm">梯队</span>
+                  <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('tier') }}</span>
+                </button>
+              </th>
+              <th scope="col" :aria-sort="ariaSort('cci')" :class="{ 'sort-active': sortKey === 'cci' }" title="CCI" class="p-0 text-center border-b border-zinc-200 dark:border-zinc-800 border-l dark:border-l-zinc-800">
+                <button type="button" @click="sortBy('cci', '长链推演')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2 inline-flex flex-col items-center justify-center cursor-pointer hover:text-zinc-950 dark:hover:text-white transition-colors group">
+                  <span class="flex items-center gap-1">
+                    <span class="font-semibold text-xs md:text-sm text-zinc-700 dark:text-zinc-200 group-hover:text-zinc-950 dark:group-hover:text-white whitespace-nowrap">长链推演</span>
+                    <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('cci') }}</span>
+                  </span>
+                  <span class="text-[10px] md:text-[11px] text-zinc-500 dark:text-zinc-400 font-mono font-normal mt-0.5">CCI</span>
+                </button>
+              </th>
+              <th scope="col" :aria-sort="ariaSort('fmt')" :class="{ 'sort-active': sortKey === 'fmt' }" title="FMT" class="p-0 text-center border-b border-zinc-200 dark:border-zinc-800">
+                <button type="button" @click="sortBy('fmt', '排版膨胀')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2 inline-flex flex-col items-center justify-center cursor-pointer hover:text-zinc-950 dark:hover:text-white transition-colors group">
+                  <span class="flex items-center gap-1">
+                    <span class="font-semibold text-xs md:text-sm text-zinc-700 dark:text-zinc-200 group-hover:text-zinc-950 dark:group-hover:text-white whitespace-nowrap">排版膨胀</span>
+                    <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('fmt') }}</span>
+                  </span>
+                  <span class="text-[10px] md:text-[11px] text-zinc-500 dark:text-zinc-400 font-mono font-normal mt-0.5">FMT</span>
+                </button>
+              </th>
+              <th scope="col" :aria-sort="ariaSort('enu')" :class="{ 'sort-active': sortKey === 'enu' }" title="ENU" class="p-0 text-center border-b border-zinc-200 dark:border-zinc-800">
+                <button type="button" @click="sortBy('enu', '报菜名')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2 inline-flex flex-col items-center justify-center cursor-pointer hover:text-zinc-950 dark:hover:text-white transition-colors group">
+                  <span class="flex items-center gap-1">
+                    <span class="font-semibold text-xs md:text-sm text-zinc-700 dark:text-zinc-200 group-hover:text-zinc-950 dark:group-hover:text-white whitespace-nowrap">报菜名</span>
+                    <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('enu') }}</span>
+                  </span>
+                  <span class="text-[10px] md:text-[11px] text-zinc-500 dark:text-zinc-400 font-mono font-normal mt-0.5">ENU</span>
+                </button>
+              </th>
+              <th scope="col" :aria-sort="ariaSort('tic')" :class="{ 'sort-active': sortKey === 'tic' }" title="TIC" class="p-0 text-center border-b border-zinc-200 dark:border-zinc-800">
+                <button type="button" @click="sortBy('tic', '套话模板')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2 inline-flex flex-col items-center justify-center cursor-pointer hover:text-zinc-950 dark:hover:text-white transition-colors group">
+                  <span class="flex items-center gap-1">
+                    <span class="font-semibold text-xs md:text-sm text-zinc-700 dark:text-zinc-200 group-hover:text-zinc-950 dark:group-hover:text-white whitespace-nowrap">套话模板</span>
+                    <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('tic') }}</span>
+                  </span>
+                  <span class="text-[10px] md:text-[11px] text-zinc-500 dark:text-zinc-400 font-mono font-normal mt-0.5">TIC</span>
+                </button>
+              </th>
+              <th scope="col" :aria-sort="ariaSort('cvd')" :class="{ 'sort-active': sortKey === 'cvd' }" title="CVD" class="p-0 text-center border-b border-zinc-200 dark:border-zinc-800">
+                <button type="button" @click="sortBy('cvd', '决断推延')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2 inline-flex flex-col items-center justify-center cursor-pointer hover:text-zinc-950 dark:hover:text-white transition-colors group">
+                  <span class="flex items-center gap-1">
+                    <span class="font-semibold text-xs md:text-sm text-zinc-700 dark:text-zinc-200 group-hover:text-zinc-950 dark:group-hover:text-white whitespace-nowrap">决断推延</span>
+                    <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('cvd') }}</span>
+                  </span>
+                  <span class="text-[10px] md:text-[11px] text-zinc-500 dark:text-zinc-400 font-mono font-normal mt-0.5">CVD</span>
+                </button>
+              </th>
+              <th scope="col" :aria-sort="ariaSort('hed')" :class="{ 'sort-active': sortKey === 'hed' }" title="HED" class="p-0 text-center border-b border-zinc-200 dark:border-zinc-800">
+                <button type="button" @click="sortBy('hed', '防御叠甲')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2 inline-flex flex-col items-center justify-center cursor-pointer hover:text-zinc-950 dark:hover:text-white transition-colors group">
+                  <span class="flex items-center gap-1">
+                    <span class="font-semibold text-xs md:text-sm text-zinc-700 dark:text-zinc-200 group-hover:text-zinc-950 dark:group-hover:text-white whitespace-nowrap">防御叠甲</span>
+                    <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('hed') }}</span>
+                  </span>
+                  <span class="text-[10px] md:text-[11px] text-zinc-500 dark:text-zinc-400 font-mono font-normal mt-0.5">HED</span>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body">
+            <template v-for="item in rows" :key="item.model">
+              <tr :class="{ 'row-active': expanded.includes(item.model) }" class="model-row hover:bg-zinc-100/70 dark:hover:bg-zinc-900/70 transition-colors cursor-pointer" @click="onRowClick($event, item)">
+                <td class="col-rank px-1.5 md:px-3 py-3 md:py-3.5 text-center font-mono text-xs md:text-sm font-semibold text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">{{ medal(item.rank) }}{{ item.rank }}</td>
+                <td class="col-model px-2.5 md:px-4 py-3 md:py-3.5 overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
+                  <div class="flex items-center gap-1.5 md:gap-2">
+                    <button type="button" :data-expand-model="item.model" :aria-expanded="expanded.includes(item.model)" @click.stop="toggleExpand(item)" class="expand-btn touch-target text-left font-bold text-xs sm:text-sm md:text-[15px] text-zinc-900 dark:text-zinc-100 hover:text-emerald-600 dark:hover:text-emerald-400 tracking-tight font-sans truncate cursor-pointer">
+                      {{ item.name }} <span class="text-xs font-mono text-zinc-500 ml-0.5 md:ml-1" aria-hidden="true">{{ expanded.includes(item.model) ? '▾' : '▸' }}</span>
+                    </button>
+                    <span class="hidden md:inline-block text-xs font-mono px-2 py-0.5 border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 shrink-0">{{ item.provider }}</span>
+                  </div>
+                  <div class="text-[11px] md:text-xs font-mono text-zinc-500 dark:text-zinc-400 mt-0.5 md:mt-1 truncate"><span class="md:hidden text-zinc-600 dark:text-zinc-300 mr-1">{{ item.provider }}</span><code class="hidden md:inline">{{ item.model }}</code><span v-if="item.route_note" class="text-xs text-zinc-500 dark:text-zinc-400 font-mono"> ({{ item.route_note }})</span></div>
+                </td>
+                <td class="px-2 md:px-3 py-3 md:py-3.5 text-center border-b border-l border-zinc-200 dark:border-zinc-800">
+                  <span class="font-mono text-base md:text-lg font-bold text-zinc-950 dark:text-zinc-50" :title="'95% 置信区间: [' + item.ci_lower.toFixed(1) + ', ' + item.ci_upper.toFixed(1) + ']'">{{ item.tshu_score.toFixed(2) }}</span>
+                </td>
+                <td class="px-2 md:px-3 py-3 md:py-3.5 text-center font-mono text-xs md:text-sm text-zinc-600 dark:text-zinc-300 effort border-b border-zinc-200 dark:border-zinc-800">{{ item.effort }}</td>
+                <td class="px-2 md:px-3 py-3 md:py-3.5 text-center border-b border-zinc-200 dark:border-zinc-800"><span class="tier-tag text-[11px] md:text-xs font-mono font-semibold px-1.5 md:px-2 py-0.5 border whitespace-nowrap" :class="item.tier_cls">{{ item.tier }}</span></td>
+                <td v-for="k in metricKeys" :key="k" class="px-2 md:px-3 py-3 md:py-3.5 text-center font-mono text-xs md:text-sm font-semibold text-zinc-700 dark:text-zinc-200 border-b border-zinc-200 dark:border-zinc-800" :class="{ 'border-l': k === 'cci' }">{{ item.metrics[k] !== undefined ? item.metrics[k].toFixed(1) : '-' }}</td>
+              </tr>
+              <tr v-show="expanded.includes(item.model)" class="bg-white dark:bg-black">
+                <td colspan="11" class="p-0 bg-white dark:bg-black border-b border-zinc-200 dark:border-zinc-800">
+                  <div class="drawer-viewport p-4 sm:p-6">
+                    <div class="max-w-5xl mx-auto">
+                      <div class="flex flex-col sm:flex-row sm:items-baseline justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3 mb-4 gap-2">
+                        <div class="font-bold text-sm sm:text-base text-zinc-900 dark:text-zinc-100 font-mono tracking-tight flex flex-wrap items-center gap-2">
+                          <span>// {{ item.name }} ({{ activeEffort(item) }}) · 六维病灶诊断</span>
+                          <a :href="rawUrl(item)" target="_blank" rel="noopener" class="text-xs font-normal text-emerald-600 dark:text-emerald-400 hover:underline">原始样本 ↗</a>
+                        </div>
+                        <div class="text-xs font-mono text-zinc-500 dark:text-zinc-400">天书指数：<span class="text-emerald-600 dark:text-emerald-400 font-bold text-sm">{{ activeOf(item).tshu_score.toFixed(2) }}</span> · 95% 置信区间 [{{ activeOf(item).ci_lower.toFixed(1) }}, {{ activeOf(item).ci_upper.toFixed(1) }}]</div>
+                      </div>
+                      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 sm:gap-3">
+                        <div v-for="(pair, k) in metricLabels" :key="k" class="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-3 sm:p-3.5">
+                          <div class="text-xs font-mono text-zinc-600 dark:text-zinc-300 font-bold">{{ pair[0] }}</div>
+                          <div class="font-mono text-lg sm:text-xl font-bold text-zinc-950 dark:text-zinc-50 my-1">{{ metricVal(item, k) }}</div>
+                          <div class="text-xs text-zinc-500 dark:text-zinc-400 leading-normal font-sans">{{ pair[1] }}</div>
+                        </div>
+                      </div>
+                      <div v-if="item.effort_variants && item.effort_variants.length > 1" class="mt-4 border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 sm:p-4">
+                        <div class="font-mono text-xs text-zinc-600 dark:text-zinc-300 uppercase tracking-wider mb-2.5 font-bold">// 多思考档位对比（点击卡片切换下方诊断与样本）</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                          <button type="button" v-for="(v, idx) in item.effort_variants" :key="idx"
+                            :data-variant-idx="idx"
+                            :aria-pressed="activeIdx(item) === idx"
+                            @click.stop="selectVariant(item, idx)"
+                            class="variant-card touch-target text-left w-full cursor-pointer transition-colors bg-white dark:bg-zinc-950 border p-3"
+                            :class="variantCls(item, idx)">
+                            <div class="flex items-center justify-between text-xs font-mono text-zinc-600 dark:text-zinc-300">
+                              <span>档位：{{ v.effort }}</span><span v-if="idx === 0" class="text-[10px] font-mono px-1.5 py-0.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 ml-2">主榜代表</span>
+                            </div>
+                            <div class="font-mono text-base sm:text-lg font-bold text-zinc-950 dark:text-zinc-50 mt-1">{{ v.tshu_score.toFixed(2) }} <span class="text-xs font-normal text-zinc-500 dark:text-zinc-400">[{{ v.ci_lower.toFixed(1) }}, {{ v.ci_upper.toFixed(1) }}]</span></div>
+                            <div class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ v.tier }}</div>
+                          </button>
+                        </div>
+                      </div>
+                      <div v-if="activeWorst(item).length > 0" class="mt-4 border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 sm:p-4">
+                        <div class="font-mono text-xs text-zinc-600 dark:text-zinc-300 uppercase tracking-wider mb-2.5 font-bold">// 典型高扣分样本</div>
+                        <div v-for="w in activeWorst(item)" :key="w.task_id" class="border-t border-zinc-200/80 dark:border-zinc-800/80 pt-3 mt-3 first:border-0 first:pt-0 first:mt-0 text-sm">
+                          <div class="text-red-600 dark:text-red-400 font-semibold mb-1.5 font-mono text-xs">用例：[{{ w.task_id }}] · 扣分：{{ w.score }}</div>
+                          <div v-if="w.prompt" class="text-zinc-700 dark:text-zinc-200 font-sans text-xs sm:text-sm mb-2 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 px-3 py-2"><span class="text-emerald-600 dark:text-emerald-400 font-mono font-bold mr-1.5">问：</span>{{ w.prompt }}</div>
+                          <div class="text-zinc-600 dark:text-zinc-300 font-mono text-xs sm:text-sm leading-relaxed bg-zinc-100/60 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 p-3 whitespace-pre-wrap break-words"><span class="text-zinc-500 dark:text-zinc-400 font-bold mr-1.5">答：</span>{{ w.response }}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </template>
+            <tr v-if="rows.length === 0">
+              <td colspan="11" class="p-0 bg-white dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800">
+                <div class="drawer-viewport py-10 px-4 text-center text-sm font-mono text-zinc-500 dark:text-zinc-400">没有匹配的模型，请调整搜索或筛选条件</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Contribute via AI Agent -->
+    <section aria-labelledby="contribute-heading" class="mt-6 border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
+        <h2 id="contribute-heading" class="font-mono text-xs sm:text-sm text-zinc-700 dark:text-zinc-200 font-bold">// 贡献评测结果：复制以下 Prompt 发给你的 AI 编程助手（Claude Code / Cursor / Antigravity 等）</h2>
+        <button id="copy-agent-prompt" type="button" @click="copyPrompt" class="touch-target self-start sm:self-auto px-3 py-1.5 text-xs font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors cursor-pointer shrink-0">{{ copyLabel }}</button>
+      </div>
+      <pre id="agent-prompt-text" class="bg-zinc-50 dark:bg-black border border-zinc-200/80 dark:border-zinc-800/80 p-3 text-xs sm:text-sm font-mono text-zinc-600 dark:text-zinc-300 whitespace-pre-wrap break-words leading-relaxed">请帮我评测 [provider/model] 并提交到 TshuBench（https://github.com/DBinK/TshuBench）：
+
+1. 运行 `npx skills add DBinK/TshuBench` 安装 `tshubench-eval` 技能。
+2. 加载 `tshubench-eval` 技能并严格按照其中的规范与步骤执行评测、校验与 PR 准备。</pre>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-8 pt-4 border-t border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-zinc-500">
+    <div>天书榜 V3 · 评测样本 N=612 · 更新时间 {{ generatedAt }}</div>
+    <div>无 LLM 裁判 AST 确定性引擎 · MIT 开源协议</div>
+  </footer>
+</div>
+
+<script id="tshu-raw-data" type="application/json">
+%%TSHU_DATA%%
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var payload = JSON.parse(document.getElementById('tshu-raw-data').textContent);
+  var rawData = payload.models;
+  var collator = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' });
+  var majorProviders = new Set(['Google', 'Anthropic', 'OpenAI']);
+  var darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+
+  var app = {
+    rawData: rawData,
+    generatedAt: payload.generated_at,
+    announcement: '',
+    search: '',
+    tier: 'all',
+    provider: 'all',
+    sortKey: 'tshu_score',
+    sortAsc: true,
+    // petite-vue 不支持集合类型的响应式代理，用数组存展开状态
+    expanded: [],
+    selectedVariant: {},
+    copyState: '',
+    theme: 'system',
+    metricKeys: ['cci', 'fmt', 'enu', 'tic', 'cvd', 'hed'],
+    metricLabels: {
+      cci: ['长链推演', '长复合句与改口推演痕迹 (24%)'],
+      fmt: ['排版膨胀', 'Markdown 结构强迫与支线清单 (16%)'],
+      enu: ['报菜名', '顿号斜杠与高密符号压缩 (20%)'],
+      tic: ['套话模板', '套话抽动与公文式结构 (16%)'],
+      cvd: ['决断推延', '首句打太极，结论后置 (12%)'],
+      hed: ['防御叠甲', '逢人便叠甲，常识过度免责 (12%)']
+    },
+    sortLabels: { rank: '#', name: '模型', tshu_score: '天书指数', effort: '思考档位', tier: '梯队' },
+    tierOptions: [
+      { value: 'all', label: '全部梯队' },
+      { value: '人话级', label: '🟢 人话级' },
+      { value: '黑话级', label: '🟡 黑话级' },
+      { value: '天书级', label: '🔴 天书级' }
+    ],
+    providerOptions: [
+      { value: 'all', label: '全部厂商' },
+      { value: 'Google', label: 'Google' },
+      { value: 'Anthropic', label: 'Anthropic' },
+      { value: 'OpenAI', label: 'OpenAI' },
+      { value: 'Other', label: '其它' }
+    ],
+    themeOptions: [
+      { mode: 'system', label: '自动', icon: '◐' },
+      { mode: 'light', label: '亮色', icon: '☀' },
+      { mode: 'dark', label: '暗色', icon: '☾' }
+    ],
+
+    get rows() {
+      // 嵌套的 function 回调中 this 丢失，先取一层引用
+      var self = this;
+      var filtered = rawData.filter(function (item) {
+        if (self.tier !== 'all' && item.tier !== self.tier) return false;
+        if (self.provider === 'Other') {
+          if (majorProviders.has(item.provider)) return false;
+        } else if (self.provider !== 'all' && item.provider !== self.provider) {
+          return false;
+        }
+        if (self.search) {
+          var q = self.search.toLowerCase();
+          var match = item.name.toLowerCase().includes(q) ||
+                      item.model.toLowerCase().includes(q) ||
+                      item.provider.toLowerCase().includes(q);
+          if (!match) return false;
+        }
+        return true;
+      });
+
+      filtered.sort(function (a, b) {
+        var cmp = 0;
+        if (self.sortKey === 'rank') {
+          cmp = a.rank - b.rank;
+        } else if (self.sortKey === 'tshu_score') {
+          cmp = a.tshu_score - b.tshu_score;
+        } else if (self.sortKey === 'name' || self.sortKey === 'effort' || self.sortKey === 'tier') {
+          cmp = collator.compare(String(a[self.sortKey] || ''), String(b[self.sortKey] || ''));
+        } else {
+          cmp = (a.metrics[self.sortKey] || 0) - (b.metrics[self.sortKey] || 0);
+        }
+        return self.sortAsc ? cmp : -cmp;
+      });
+      return filtered;
+    },
+
+    get copyLabel() {
+      if (this.copyState === 'ok') return '已复制 ✓';
+      if (this.copyState === 'fail') return '复制失败，请手动选中';
+      return '复制 Prompt';
+    },
+
+    medal: function (rank) {
+      return rank === 1 ? '🥇 ' : (rank === 2 ? '🥈 ' : (rank === 3 ? '🥉 ' : ''));
+    },
+
+    sortInd: function (key) {
+      if (this.sortKey !== key) return '';
+      return this.sortAsc ? '▲' : '▼';
+    },
+
+    ariaSort: function (key) {
+      if (this.sortKey !== key) return null;
+      return this.sortAsc ? 'ascending' : 'descending';
+    },
+
+    sortBy: function (key) {
+      if (!key) return;
+      if (this.sortKey === key) {
+        this.sortAsc = !this.sortAsc;
+      } else {
+        this.sortKey = key;
+        this.sortAsc = true;
+      }
+      var label = this.sortLabels[key] || this.metricLabels[key][0];
+      this.announcement = '已按 ' + label + ' ' + (this.sortAsc ? '升序' : '降序') + ' 排列';
+    },
+
+    onRowClick: function (e, item) {
+      if (e.target.closest('a, button')) return;
+      this.toggleExpand(item);
+    },
+
+    toggleExpand: function (item) {
+      var i = this.expanded.indexOf(item.model);
+      if (i >= 0) {
+        this.expanded.splice(i, 1);
+      } else {
+        this.expanded.push(item.model);
+      }
+      this.restoreFocus(item.model, undefined);
+    },
+
+    selectVariant: function (item, idx) {
+      this.selectedVariant[item.model] = idx;
+      this.restoreFocus(item.model, idx);
+    },
+
+    // render 后恢复焦点：petite-vue 的 DOM 更新在微任务中刷新，用 nextTick 等待
+    restoreFocus: function (model, variantIdx) {
+      PetiteVue.nextTick(function () {
+        var target = null;
+        if (variantIdx !== undefined) {
+          target = document.querySelector('#leaderboard-body .variant-card[data-variant-idx="' + variantIdx + '"]');
+        } else {
+          target = document.querySelector('#leaderboard-body [data-expand-model="' + CSS.escape(model) + '"]');
+        }
+        if (target) target.focus({ preventScroll: true });
+      });
+    },
+
+    activeIdx: function (item) {
+      var has = item.effort_variants && item.effort_variants.length > 0;
+      return has ? (this.selectedVariant[item.model] ?? 0) : 0;
+    },
+
+    activeOf: function (item) {
+      var vs = item.effort_variants;
+      if (vs && vs.length > 0) {
+        return vs[this.activeIdx(item)] || item;
+      }
+      return item;
+    },
+
+    activeEffort: function (item) {
+      return this.activeOf(item).effort || item.effort || '默认';
+    },
+
+    activeWorst: function (item) {
+      return this.activeOf(item).worst || item.worst || [];
+    },
+
+    metricVal: function (item, k) {
+      var m = this.activeOf(item).metrics || item.metrics;
+      var v = m[k];
+      return (v !== undefined ? v : 0).toFixed(1);
+    },
+
+    variantCls: function (item, idx) {
+      var isBest = idx === 0;
+      var isActive = this.activeIdx(item) === idx;
+      if (isActive) return 'border-emerald-400 ring-1 ring-emerald-400/40';
+      if (isBest) return 'border-emerald-500/40 hover:border-zinc-400 dark:hover:border-zinc-500';
+      return 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600';
+    },
+
+    rawUrl: function (item) {
+      var parts = item.model.split('/');
+      var prov = parts.length > 1 ? parts[0].toLowerCase() : 'unknown';
+      var slug = (parts.length > 1 ? parts.slice(1).join('-') : parts[0]).replace(/[^a-zA-Z0-9._-]/g, '-');
+      var eff = this.activeEffort(item);
+      var effSlug = eff === '默认' ? 'default' : eff;
+      return 'https://github.com/DBinK/TshuBench/blob/main/runs/' + prov + '/' + slug + '_' + effSlug + '.jsonl';
+    },
+
+    copyPrompt: function () {
+      var self = this;
+      var text = document.getElementById('agent-prompt-text')?.innerText || '';
+      navigator.clipboard.writeText(text).then(function () {
+        self.copyState = 'ok';
+      }, function () {
+        self.copyState = 'fail';
+      }).finally(function () {
+        setTimeout(function () { self.copyState = ''; }, 1800);
+      });
+    },
+
+    applyTheme: function () {
+      var dark = this.theme === 'dark' || (this.theme === 'system' && darkMedia.matches);
+      document.documentElement.classList.toggle('dark', dark);
+      document.querySelector('meta[name="color-scheme"]').setAttribute('content', dark ? 'dark' : 'light');
+    },
+
+    setTheme: function (mode) {
+      this.theme = mode;
+      try { localStorage.setItem('tshu-theme', mode); } catch (_e) {}
+      this.applyTheme();
+    }
+  };
+
+  try { app.theme = localStorage.getItem('tshu-theme') || 'system'; } catch (_e) {}
+  darkMedia.addEventListener('change', function () {
+    if (app.theme === 'system') app.applyTheme();
+  });
+
+  PetiteVue.createApp(app).mount();
+  window.__tshu = app;
+});
+</script>
+</body>
+</html>
