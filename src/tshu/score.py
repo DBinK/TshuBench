@@ -10,6 +10,7 @@ import importlib.resources
 import json
 import random
 from datetime import datetime
+import re
 from functools import lru_cache
 from pathlib import Path
 from statistics import mean
@@ -312,7 +313,7 @@ def parse_model_display(model: str) -> tuple[str, str]:
         ("muse", "Meta"),
     ]:
         if brand == "hy":
-            if model_part.startswith(brand):
+            if re.search(r"hy\d", model_part):
                 return (name, provider)
         elif brand in model_part:
             return (name, provider)

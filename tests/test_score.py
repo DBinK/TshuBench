@@ -81,3 +81,11 @@ def test_parse_model_display_hy_prefix_only():
     assert parse_model_display("tencent/hy3")[1] == "Tencent"
     assert parse_model_display("tencent/hy4-preview")[1] == "Tencent"
     assert parse_model_display("google/gemini-4-hydrogen")[1] == "Google"
+
+
+def test_parse_model_display_hy_requires_digit():
+    from tshu.score import parse_model_display
+    assert parse_model_display("amd-cloud/Hy4-flash")[1] == "Tencent"
+    assert parse_model_display("other/hydra-7b")[1] == "other"
+    assert parse_model_display("other/hybrid-70b")[1] == "other"
+    assert parse_model_display("google/gemini-4-hydrogen")[1] == "Google"
