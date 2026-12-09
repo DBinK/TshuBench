@@ -294,18 +294,24 @@ def parse_model_display(model: str) -> tuple[str, str]:
         return MODEL_BRANDS[model]
     parts = model.split("/")
     name = parts[-1].replace("-", " ").title()
+    model_part = parts[-1].lower()
     for brand, provider in [
         ("gemini", "Google"),
+        ("gemma", "Google"),
         ("claude", "Anthropic"),
         ("gpt", "OpenAI"),
         ("qwen", "Alibaba"),
         ("deepseek", "DeepSeek"),
         ("glm", "Zhipu"),
+        ("hy", "Tencent"),
+        ("inkling", "Thinking Machines"),
+        ("mimo", "Xiaomi"),
+        ("minicpm", "OpenBMB"),
         ("kimi", "Moonshot"),
         ("minimax", "MiniMax"),
         ("muse", "Meta"),
     ]:
-        if brand in model.lower():
+        if brand in model_part:
             return (name, provider)
     return (name, parts[0] if len(parts) > 1 else "Other")
 
