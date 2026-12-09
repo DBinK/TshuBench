@@ -310,18 +310,18 @@ html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
         <span class="text-zinc-950 dark:text-white text-2xl sm:text-3xl font-extrabold tracking-tight">天书榜</span>
       </h1>
       <div class="flex items-center gap-2.5 font-mono">
-        <div class="flex items-stretch border border-zinc-300 dark:border-zinc-700 divide-x divide-zinc-300 dark:divide-zinc-700 h-[max(2.25rem,calc(var(--target-size)+2px))] sm:h-10" role="group" aria-label="切换页面主题">
+        <div class="flex items-stretch border border-zinc-300 dark:border-zinc-700 divide-x divide-zinc-300 dark:divide-zinc-700 h-[max(2.25rem,calc(var(--target-size)+2px))] sm:h-[max(2.5rem,calc(var(--target-size)+2px))]" role="group" aria-label="切换页面主题">
           <button type="button" v-for="opt in themeOptions" :key="opt.mode" @click="setTheme(opt.mode)"
             :aria-pressed="theme === opt.mode"
             :class="{ active: theme === opt.mode }"
             class="filter-btn touch-target px-2.5 sm:px-3 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 transition-colors inline-flex items-center justify-center w-[2.75rem] sm:w-auto"
             :title="'主题：' + opt.label">{{ opt.icon }}<span class="hidden sm:inline ml-1">{{ opt.label }}</span></button>
         </div>
-        <a href="https://github.com/DBinK/TshuBench" target="_blank" rel="noopener" class="touch-target border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-500 text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white px-3.5 sm:px-4 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors h-[max(2.25rem,calc(var(--target-size)+2px))] sm:h-10">
+        <a href="https://github.com/DBinK/TshuBench" target="_blank" rel="noopener" class="touch-target border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-500 text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white px-3.5 sm:px-4 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors h-[max(2.25rem,calc(var(--target-size)+2px))] sm:h-[max(2.5rem,calc(var(--target-size)+2px))]">
           <span>GitHub</span>
           <span class="text-zinc-500">↗</span>
         </a>
-        <a href="https://github.com/DBinK/TshuBench/blob/main/docs/methodology.md" target="_blank" rel="noopener" class="touch-target border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-500 text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white px-3.5 sm:px-4 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors h-[max(2.25rem,calc(var(--target-size)+2px))] sm:h-10">
+        <a href="https://github.com/DBinK/TshuBench/blob/main/docs/methodology.md" target="_blank" rel="noopener" class="touch-target border border-zinc-300 dark:border-zinc-700 bg-zinc-100/80 dark:bg-zinc-900/80 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-500 text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white px-3.5 sm:px-4 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors h-[max(2.25rem,calc(var(--target-size)+2px))] sm:h-[max(2.5rem,calc(var(--target-size)+2px))]">
           <span>评测方案</span>
           <span class="text-zinc-500">↗</span>
         </a>
