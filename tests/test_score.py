@@ -63,3 +63,21 @@ def test_score_model_records_reasoning_effort():
     assert "思考档位" in html_doc
     assert "CCI" in html_doc
     assert "medium" in html_doc
+
+
+def test_parse_model_display_new_brand_mappings():
+    from tshu.score import parse_model_display
+    assert parse_model_display("amd-cloud/Gemma-4-31B-IT")[1] == "Google"
+    assert parse_model_display("amd-cloud/Hy4-flash")[1] == "Tencent"
+    assert parse_model_display("amd-cloud/Inkling-2-Mini")[1] == "Thinking Machines"
+    assert parse_model_display("amd-cloud/MiMo-V2.6-Flash")[1] == "Xiaomi"
+    assert parse_model_display("amd-cloud/MiniCPM-V-4.7-1B")[1] == "OpenBMB"
+    assert parse_model_display("amd-cloud/MiniCPM5-2B")[1] == "OpenBMB"
+
+
+def test_parse_model_display_hy_prefix_only():
+    from tshu.score import parse_model_display
+    assert parse_model_display("amd-cloud/Hy4-flash")[1] == "Tencent"
+    assert parse_model_display("tencent/hy3")[1] == "Tencent"
+    assert parse_model_display("tencent/hy4-preview")[1] == "Tencent"
+    assert parse_model_display("google/gemini-4-hydrogen")[1] == "Google"

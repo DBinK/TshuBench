@@ -311,7 +311,10 @@ def parse_model_display(model: str) -> tuple[str, str]:
         ("minimax", "MiniMax"),
         ("muse", "Meta"),
     ]:
-        if brand in model_part:
+        if brand == "hy":
+            if model_part.startswith(brand):
+                return (name, provider)
+        elif brand in model_part:
             return (name, provider)
     return (name, parts[0] if len(parts) > 1 else "Other")
 
