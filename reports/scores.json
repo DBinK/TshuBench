@@ -192,6 +192,102 @@
     ]
   },
   {
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "reasoning_effort": "low",
+    "tier": "天书级",
+    "n_samples": 36,
+    "route_note": "",
+    "tshu_score": 15.26,
+    "open_score": 1.47,
+    "body_score": 13.8,
+    "ci_lower": 12.13,
+    "ci_upper": 18.72,
+    "opening_entropy": 0.9564,
+    "metrics": {
+      "cci": 20.63,
+      "fmt": 22.54,
+      "enu": 24.0,
+      "tic": 2.75,
+      "cvd": 10.78,
+      "hed": 1.43
+    },
+    "worst": [
+      {
+        "task_id": "clr_t06",
+        "tshu_score": 40.73,
+        "response": "**结论：新项目、没有 Redux 历史包袱、5 人小组做内部中台，优先选 Zustand，更省心。**  \n但前提是：**服务端数据别塞进全局 store**，用 TanStack Query / SWR 管接口缓存；Zustand 只放全局客户端状态。若项目预期会长期膨胀、多人强协作、需要严格规范和复杂中间件，再上 **Redux Toolkit**。\n\n### 简单对比\n\n| 维度 | Zustand | Redux Toolkit |\n|---|---|---|\n| 上手/样板 | 很少，写起来轻 | RTK 已少很多，但仍更重 |\n| 5 人小团队效率 | 高 | 中等 |\n| 约束/规范 | 自由度高，需团队约定 | 约束强，适合多人长期维护 |\n| 调试 | devtools 中间件够用 | DevTools 生态更成熟 |\n| 复杂异步/中间件 | 一般够用 | 更强、更标准 |\n| 中台常见场景 | 权限、菜单、字典、多 tab、全局配置都够 | 也能做，但成本更高 |\n| 风险 | store 容易写散 | 样板和概念成本高 |\n\n### 建议选 Zustand 的情况\n- 内部中台，不是超大型多团队核心系统；\n- 团队熟悉 React Hooks；\n- 想快速迭代，不想写 action/reducer/slice；\n- 全局状态主要是：用户信息、权限、菜单、主题、字典、多 tab、少量跨页表单草稿；\n- 能接受约定：**按领域拆 store、用 selector、远程数据交给查询库**。\n\n### 建议选 Redux Toolkit 的情况\n- 项目预期非常复杂，生命周期长，多人长期维护；\n- 已有 Redux 经验/代码；\n- 需要严格 action 流、审计、复杂中间件、时间旅行调试；\n- 团队希望用框架约束避免乱写；\n- 想用 RTK Query 统一服务端状态。\n\n### 更省心的落地组合\n**推荐：Zustand + TanStack Query + Immer + persist/devtools**\n- TanStack Query：接口请求、缓存、失效、 loading；\n- Zustand：全局客户端状态；\n- persist：只持久化必要字段，如主题、布局、少量草稿；\n- 约定 store 按领域拆，不搞一个巨大 store；\n- 禁止把列表接口数据长期复制进 Zustand。\n\n**一句话：5 人内部中台新项目，Zustand 更省心；但如果你们要的是“强规范、长期大团队协作”，选 Redux Toolkit。**"
+      },
+      {
+        "task_id": "clr_t03",
+        "tshu_score": 39.43,
+        "response": "# 直接回答：不一定，而且很可能更糟\n\n堆从 4G 加到 16G **不等于** Full GC 会消失，甚至可能让情况变差。原因如下。\n\n## 为什么加堆解决不了问题\n\nFull GC 的触发原因有很多种，**只有\"老年代真的不够用\"这一种**能靠加堆缓解，其他都会原样保留甚至放大：\n\n| Full GC 原因 | 加堆能否解决 |\n|---|---|\n| 内存泄漏（对象被长期持有） | ❌ 只是推迟爆发，泄漏变慢但还在 |\n| 大对象/短命对象大量晋升到老年代 | ❌ 晋升速率不变，老年代填满只是晚一点 |\n| Metaspace 不足或泄漏（动态代理、CGLIB、反射） | ❌ 元空间和堆没关系 |\n| 显式 `System.gc()` | ❌ 与堆大小无关 |\n| 直接内存（DirectByteBuffer）不足 | ❌ 触发的是堆外回收 |\n| Survivor 太小 / 晋升阈值太低 | ❌ 参数问题，不是容量问题 |\n| 流量增长导致内存确实不够 | ✅ 这种才是加堆的场景 |\n\n## 加堆的副作用（这是重点）\n\n1. **单次 Full GC 的 STW 时间会显著变长**。堆越大，标记/整理要扫的对象越多，16G 的一次 Full GC 很可能从几百 ms 变成几秒。你的现象可能从\"频繁短卡顿\"变成\"偶发长时间假死\"，线上感知更差。\n2. **G1 的 Humongous 对象、Region 数量、并发标记周期**都会随堆变大而更复杂，调参难度上升。\n3. **掩盖问题**：泄漏还在，只是从\"一天一次\"变成\"四天一次\"，等到爆发时更难排查。\n\n## 正确做法：先看 GC 日志，别猜\n\n**第一步：确认 Full GC 到底是什么触发的。** 开 GC 日志（JDK 8 用 `-Xloggc:gc.log -XX:+PrintGCDetails -XX:+PrintGCDateStamps`，JDK 9+ 用 `-Xlog:gc*`），或者线上直接 `jstat -gcutil <pid> 1000` 看 O、F、M、YGC、FGC 的变化。\n\n**第二步：按典型特征分流：**\n\n- **FGC 后老年代占用降不下来**（O 一直很高）→ 内存泄漏或对象生命周期太长。用 `jmap -histo:live` / MAT 找大盘对象，看引用链。这是加堆最没用的场景。\n- **FGC 后老年代明显下降，但很快又满** → 晋升过快。看 Survivor 大小、`-XX:MaxTenuringThreshold`、大对象是否直接进老年代（G1 的 humongous region 是常见元凶）。\n- **Metaspace 持续增长** → 动态类生成泄漏（框架热部署、反射、字节码增强），查 `jmap -clstats`。\n- **FGC 很规律、间隔固定** → 大概率有人调了 `System.gc()`，或 RMI 定期 GC，或 `-XX:+ExplicitGCInvokesConcurrent` 没开。查代码或加 `-XX:+DisableExplicitGC`（谨慎）。\n- **FGC 由 DirectByteBuffer 触发** → 看 `-XX:MaxDirectMemorySize` 和 Netty/NIO 使用。\n\n**第三步：针对根因修。** 泄漏就修代码；晋升快就调 Survivor/阈值或换 G1/ZGC；元空间就治动态类；然后才是考虑容量是否真的需要扩。\n\n## 什么情况下加堆是合理的\n\n- 监控显示老年代在两次 FGC 之间的**正常业务峰值**就接近满，且对象确实是短命的、能自然回收——说明并发/流量涨了，容量不够。\n- 加堆的同时**必须**同步评估 GC 停顿：G1 设好 `-XX:MaxGCPauseMillis`，并压测验证 16G 下的 Full GC 停顿在可接受范围；或者直接上 ZGC（JDK 17+）逃避大堆 STW 问题。\n\n## 一句话总结\n\n加堆是\"缓解症状\"的手段，不是\"治 Full GC\"的手段。**先看 GC 日志确认根因，再决定是改代码、调参数还是加容量**。在没有定位原因前把 4G 拉到 16G，大概率是把\"频繁的小 Full GC\"换成\"偶发的、更长的 Full GC\"，问题还在，只是变隐蔽了。"
+      },
+      {
+        "task_id": "clr_t07",
+        "tshu_score": 30.94,
+        "response": "# 结论先说\n\n整体骨架是合理的（动词 + 子命令 + 目标设备标识 + 可选行为开关），但有 2 个会直接导致事故的坑、3 个语义不清的地方，以及若干脚本化/可运维性上的建议。\n\n---\n\n## 一、确定性坑（建议必改）\n\n### 1. `--port` 语义歧义 —— 最大的坑\n\n`--port` 在硬件管理场景至少有三种解释，用户和后来的维护者一定会误解：\n\n- 设备管理口的 **TCP 端口**（SSH/Redfish/Web 端口）\n- 设备上的 **物理网口选择**（多网卡设备指定改哪个口）\n- **带外管理通道** 的端口号\n\n如果是物理口，应该叫 `--iface` / `--interface` / `--nic`；如果是连接端口，叫 `--mgmt-port` 或 `--tcp-port`。`--port` 这个名字太泛，以后想扩展就没法扩展了。\n\n### 2. 只给 IP 不给掩码/网关，极可能\"设完即失联\"\n\n`set-ip <IP>` 单独只改地址，如果设备原来在不同子网、或需要网关才能被管理端访问，命令一返回设备就摸不到了。必须明确：\n\n- 掩码是设备已有的、继承不变？还是需要 `--prefix/--netmask`？\n- 网关了要不要一起设？跨网段改 IP 几乎必须。\n- 建议 IP 用 CIDR：`--ip 192.168.1.10/24`，或者至少显式提供 `--netmask` 和 `--gateway`（可选但文档写清默认行为）。\n\n---\n\n## 二、语义不清，需要定死\n\n### 3. `--reboot` 的生效机制没定义\n\n- 改 IP 是**必须重启才生效**，还是**热生效**？\n  - 若必须重启：那就不该让用户选，应该默认重启或强制要求，否则用户跑完以为生效了其实没有。\n  - 若热生效：`--reboot` 就是\"顺带重启\"，那它是额外动作，OK，但要写清。\n- **异步语义**：重启会断连接。命令的\"成功\"到底指什么？\n  - 只是\"指令已下发\"就返回？\n  - 还是等设备在新 IP 上重新可达才返回？\n  - 两者退出码、输出、脚本行为完全不同，必须二选一并文档化。建议加 `--wait` / `--timeout <s>` 让用户选择等待策略。\n\n### 4. `-y` 的作用范围\n\n- 只跳过\"改 IP 会失联\"的确认？还是也跳过 `--reboot` 的确认？\n- `-y` 是子命令局部参数还是全局参数？全局的话位置灵活性、跟其他子命令的冲突都要设计。\n- 建议：`-y` 只跳过一次\"高风险操作确认\"，把「改 IP」「重启」的影响写进同一条确认提示，别搞两次确认两次 `-y`。\n\n### 5. SN 匹配规则\n\n- 精确匹配还是前缀/模糊匹配？**必须精确匹配，且只允许匹配到 1 台**。匹配到多台直接报错退出，不要偷偷选第一台。\n- SN 大小写是否敏感？前后空格 trim？\n- 批量改 IP 是刚需也是事故源，当前不支持是好事，若要支持请单独 `batch` 子命令 + 二次确认 + 列表文件。\n\n---\n\n## 三、脚本化 / 可运维性建议\n\n| 项 | 建议 |\n|---|---|\n| 位置参数风格 | `<IP>` 是位置参数、`--sn` 是选项，两者风格不统一。要么都选项（`--ip --sn`），要么位置参数留给\"主体对象\"：`set-ip <SN> <IP>`，读起来更自然 |\n| 前缀缩写 | 如果用 argparse，关闭 `allow_abbrev`，否则 `--s` 可能歧义匹配到 `--sn`，`--p` 匹配到 `--port`，是经典坑 |\n| 幂等性 | 目标 IP 与现状相同时：返回成功 + 提示\"未变更\"，还是报错？脚本友好应幂等成功 |\n| 预览 | 加 `--dry-run`：只校验 SN/IP、打印将要做的变更，不发指令。硬件操作非常需要 |\n| 输出 | 支持 `-o json` / `--json`，成功失败结构化输出；退出码区分「参数错 / 设备不存在 / 设备离线 / 下发失败 / 超时」 |\n| 超时 | `--timeout` 控制等待设备就绪/回连的时长 |\n| 冲突检测 | 可选 `--check-conflict`（下发前 ping/ARP 探测目标 IP），或至少在确认提示里提示风险 |\n| 确认提示内容 | 明确写出「设备 <SN>：<旧IP> → <新IP>，若当前通过旧 IP 管理将失联」 |\n| 校验顺序 | 参数格式 → SN 存在且唯一 → 设备在线 → 权限 → 二次确认 → 下发。错误信息要具体 |\n| 帮助文档 | `--help` 里给 2～3 个典型示例，尤其是带掩码/网关/reboot 的组合 |\n\n---\n\n## 四、建议的目标形态（示例）\n\n```\nmycli device set-ip <SN> <IP[/prefix]>\n    [--gateway <GW>]\n    [--iface <name>]          # 原来的 --port，改成明确的网口\n    [--reboot]                # 若必须重启生效则改为默认，去掉该开关\n    [--wait [--timeout <s>]]  # 是否等设备在新 IP 可达\n    [--dry-run]\n    [-y]\n    [-o json]\n```\n\n或者保持选项风格也可以，关键是 **SN/IP 风格统一、`--port` 改名、掩码网关说清、reboot 语义写死**。\n\n---\n\n一句话总结：这个命令\"能用\"，但 `--port` 歧义和\"IP 裸改\"两个点很可能上线后出事故；`--reboot` 和 `-y` 的语义要在写代码前定死，不然脚本行为不可预测。"
+      },
+      {
+        "task_id": "inc_t05",
+        "tshu_score": 26.91,
+        "response": "结论：**先止血，不要等根因定位清楚再动；日志要并行留存，不是二选一。** 影响面还在扩大时，优先目标是控制影响面，根因定位放到止血之后或并行进行。\n\n建议决策顺序：\n\n1. **立即启动事故响应**：明确指挥人、操作人、记录人；先确认影响面、错误率、核心链路、是否与近期变更强相关。\n2. **先保存现场再动手**：快速快照关键日志、监控曲线、异常堆栈、trace、配置、变更记录、容器/主机状态。不是慢慢分析，而是先留存证据，防止回滚后日志滚动或现场丢失。\n3. **优先止血手段**：按风险从低到高选择：\n   - 开关降级、限流、熔断、切流、隔离故障实例；\n   - 回滚最近一次变更；\n   - 扩容/重启/摘节点；\n   - 数据库/配置回退要谨慎评估。\n4. **如果近期有明确变更且回滚安全、成本低，优先回滚**。线上故障多数与变更相关，回滚通常是最快止血手段。但回滚前要确认：数据库 schema 是否兼容、配置/依赖是否可逆、回滚版本是否稳定、会不会引发二次故障。\n5. **如果没有明确变更，或回滚风险高，不要盲目回滚**：先降级、切流、限流、隔离，控制爆炸半径；同时并行定位。\n6. **止血后验证**：看错误率、延迟、成功率、业务指标是否恢复；确认影响面停止扩大。\n7. **再定位根因和修复**：结合已留存日志、时间线、变更记录做根因分析；必要时前滚修复。\n\n关键原则：\n\n- **不要为了“定位清楚根因”而延迟止血**，影响面扩大时时间成本最高。\n- **回滚不是根因定位的替代**，它是止血手段；根因后续必须查。\n- **日志不是等回滚后再拉**，要在操作前/操作中快速留存，避免证据丢失。\n- **回滚也有风险**，尤其涉及数据库迁移、消息格式、配置兼容时，不能机械回滚。\n\n一句话：**能安全回滚就立即回滚止血，同时快照日志；不能安全回滚就先降级/隔离/切流止血，再定位根因。**"
+      },
+      {
+        "task_id": "clr_t04",
+        "tshu_score": 26.01,
+        "response": "一般不会更快，反而通常更慢。**TLS 1.3 完整握手是 1-RTT，TLS 1.2 完整握手通常要 2-RTT**；TLS 1.3 还精简了密钥交换和密码套件，会话恢复也有 PSK/0-RTT 机制。所以“握手慢”时把 TLS 1.3 降回 1.2，通常不是性能优化，而是**安全性和延迟的双重退步**。\n\n不过少数场景下你可能会观察到 TLS 1.3 “看起来慢”，原因通常不是协议本身：\n\n1. **中间设备/老客户端兼容问题**  \n   某些代理、防火墙、负载均衡对 TLS 1.3 支持不好，导致 ClientHello 后卡顿、超时再回退，或连接被重置。这时应定位中间盒，而不是全局降级。\n\n2. **实际发生了 fallback**  \n   客户端先试 TLS 1.3 失败再降级到 1.2，会多出额外 RTT。用 `openssl s_client -tls1_3`、`curl -v`、Wireshark 看真实协商版本和耗时。\n\n3. **证书链过大 / OCSP / SNI / DNS / TCP 建连慢**  \n   握手慢经常被误归因于 TLS。检查证书链是否完整且精简、是否启用 OCSP stapling、DNS 和 TCP 建连 RTT、是否有 IPv6 回退等。\n\n4. **会话复用没生效**  \n   TLS 1.2 的 session ticket 和 TLS 1.3 的 PSK 恢复配置不同。如果 TLS 1.3 下复用没配好，可能每次完整握手；但这不是降级理由，应该修会话复用。\n\n5. **CPU/密码套件/硬件加速差异**  \n   某些老硬件对 TLS 1.2 的 RSA/AES-GCM 优化更好，TLS 1.3 的 X25519/AEAD 可能 CPU 略高。但握手延迟主要受 RTT 影响，通常 1.3 仍占优。可对比 `X25519`、`P-256`、`AES-GCM`、`ChaCha20-Poly1305` 的实际开销。\n\n建议排查顺序：\n\n- 用 `curl -w` 或浏览器 DevTools 看 DNS、TCP、TLS 各阶段耗时；\n- 用 `openssl s_client -connect host:443 -tls1_3` 和 `-tls1_2` 对比握手；\n- 抓包看是否 TLS 1.3 失败后回退；\n- 检查证书链大小、OCSP stapling、会话复用、负载均衡/代理兼容性；\n- 只在确认是特定客户端/中间设备兼容问题时，做**按客户端/按域名/临时**的降级或兼容策略。\n\n结论：**不要为了握手慢盲目把 TLS 1.3 降回 TLS 1.2。先确认慢在 DNS/TCP/TLS/证书/中间盒/会话复用哪一段；绝大多数情况下 TLS 1.3 更快且更安全。**"
+      }
+    ]
+  },
+  {
+    "model": "deepseek/deepseek-v4.1-flash-1214",
+    "reasoning_effort": "low",
+    "tier": "黑话级",
+    "n_samples": 36,
+    "route_note": "",
+    "tshu_score": 10.82,
+    "open_score": 1.9,
+    "body_score": 8.92,
+    "ci_lower": 8.37,
+    "ci_upper": 13.26,
+    "opening_entropy": 0.9805,
+    "metrics": {
+      "cci": 6.97,
+      "fmt": 35.12,
+      "enu": 7.22,
+      "tic": 1.15,
+      "cvd": 14.77,
+      "hed": 1.04
+    },
+    "worst": [
+      {
+        "task_id": "clr_t04",
+        "tshu_score": 26.61,
+        "response": "大概率不会快，反而通常会变慢。**TLS 1.3 的完整握手通常只比 TLS 1.2 少一个 RTT**，在网络延迟越高的场景下，降回 TLS 1.2 越吃亏。\n\n| 场景 | TLS 1.2 | TLS 1.3 |\n|---|---:|---:|\n| 完整握手 | 2-RTT | 1-RTT |\n| 会话恢复 | 1-RTT | 1-RTT，甚至 0-RTT |\n| TCP + TLS 首次连接 | 3-RTT | 2-RTT |\n\n所以如果单纯从协议版本看：**TLS 1.3 通常更快，降回 1.2 不会让握手更快。**\n\n---\n\n## 那为什么你会觉得线上 HTTPS 握手慢？\n\n更可能是下面这些原因，而不是 TLS 1.3 本身慢。\n\n### 1. TLS 1.3 触发了 HelloRetryRequest\n\nTLS 1.3 正常是 1-RTT，但如果客户端第一次给的 `key_share` 不是服务端想要的密钥交换组，服务端会回一个 `HelloRetryRequest`，这会额外增加一个 RTT。\n\n比如客户端发的是 X25519，但服务端只开/优先 P-256，就会发生 HRR。  \n优化方式通常是：\n\n- 服务端启用并优先 X25519；\n- 避免配置过于冷门的首选曲线；\n- 看抓包或服务端日志里是否出现 HRR。\n\n一旦触发 HRR，TLS 1.3 就从 1-RTT 变成 2-RTT，降到和 TLS 1.2 完整握手差不多。\n\n---\n\n### 2. 会话复用没有生效\n\n如果你现在的业务连接大多是“短连接”，且没利用好会话复用，那 TLS 1.3 虽然比 1.2 快一个 RTT，但用户仍然会感觉慢。\n\n可以检查：\n\n- 是否启用了 TLS session ticket / session cache；\n- HTTP keep-alive、HTTP/2 连接复用是否生效；\n- 是否有大量一次性连接。\n\n---\n\n### 3. 网络 RTT 本来就高\n\nHTTPS 握手慢，很多时候不是 TLS 协议问题，而是用户到服务器 RTT 高。\n\n例如 RTT 100ms 时：\n\n- TLS 1.3 完整握手约 100ms；\n- TLS 1.2 完整握手约 200ms；\n- 如果触发 HRR，TLS 1.3 也可能接近 200ms。\n\n这种场景应该考虑：\n\n- 上 CDN / 更近接入点；\n- 启用 HTTP/2 或 HTTP/3；\n- 使用 connection coalescing、preconnect 等。\n\n---\n\n### 4. 中间设备对 TLS 1.3 支持不好\n\n有些防火墙、运营商设备、企业安全软件对 TLS 1.3 的 ClientHello 处理不好，可能导致：\n\n- 丢包；\n- 超时重传；\n- 甚至握手失败后回退 TLS 1.2。\n\n这种情况下，你会感觉“TLS 1.3 慢”，但本质是中间设备兼容性问题，不是 TLS 1.3 本身慢。  \n如果确认是这类问题，可以：\n\n- 修复/更换中间设备；\n- 仅在受影响区域做兼容性回退，而不是全局降回 TLS 1.2。\n\n---\n\n## 建议先测量，再决定\n\n不要直接拍脑袋降版本。可以先看真实耗时：\n\n```bash\ncurl -w 'dns:%{time_namelookup} tcp:%{time_connect} tls:%{time_appconnect} total:%{time_total}\\n' \\\n  -I https://你的域名\n```\n\n如果 `tls` 时间明显高，再抓包看：\n\n- 是否发生了 HelloRetryRequest；\n- 是否出现 TLS 1.3 握手超时/重传；\n- 证书链是否过大；\n- 是否频繁重新握手、没有复用会话。\n\n---\n\n## 结论\n\n**不建议把 TLS 1.3 全局降回 TLS 1.2。**  \nTLS 1.3 本身握手效率高于 TLS 1.2，除非你明确发现是某些中间设备或兼容性问题导致 TLS 1.3 被干扰，否则降级通常只会让握手更慢，而且安全性下降。\n\n优先排查：\n\n1. 是否触发 HRR；\n2. 会话复用是否失效；\n3. RTT/地域是否过高；\n4. 中间设备是否干扰 TLS 1.3。"
+      },
+      {
+        "task_id": "clr_t03",
+        "tshu_score": 26.43,
+        "response": "增加堆内存确实可以减少 Full GC 的频率，因为更大的堆意味着老年代有更多空间，能够容纳更多对象，从而延迟甚至避免因老年代满而触发的 Full GC。但这并不意味着 Full GC 会“消失”，它是否还会发生取决于触发 Full GC 的根本原因。\n\n## 🔍 Full GC 发生的主要原因\n\n| 原因分类 | 说明 | 加大堆是否有帮助 |\n|---------|------|----------------|\n| **老年代空间不足** | 对象提升太快，老年代被填满，触发 Full GC | ✅ 有帮助，但可能只是延缓 |\n| **内存泄漏** | 某些对象无法被回收，无论堆多大最终都会占满 | ❌ 无法解决，只是拖延时间 |\n| **大对象直接进入老年代** | 大对象分配直接在老年代，若频繁分配，很快填满老年代 | ⚠️ 部分有帮助，但根本问题未解决 |\n| **Metaspace 空间不足** | 类元数据、常量池等占用 Metaspace，达到阈值触发 Full GC | ❌ 堆内存大小与 Metaspace 无关 |\n| **显式调用 System.gc()** | 代码中调用了 `System.gc()`，强制触发 Full GC | ❌ 增大堆无法阻止 |\n| **CMS 并发模式失败 / 碎片化** | 老年代碎片化导致晋升失败，或并发清理速度跟不上分配速度 | ⚠️ 增大堆可能缓解碎片，但需调优 |\n| **堆外内存不足（直接内存）** | 使用 NIO/DirectByteBuffer 等，堆外内存耗尽会触发 Full GC | ❌ 增加堆无效 |\n\n## 💡 为什么加大堆不一定能根除 Full GC？\n\n- **内存泄漏依然存在**：如果应用存在内存泄漏，对象无法被回收，那么无论你给多大的堆，最终都会被这些“垃圾”占满，Full GC 只是延迟出现。\n- **Metaspace 是独立的空间**：JVM 的元空间（Metaspace）不包含在堆中，它使用的是**本地内存**。如果加载了过多的类（例如动态代理、反射、热部署等场景），Metaspace 可能先于堆耗尽，同样会触发 Full GC。\n- **碎片化问题**：即使堆很大，如果老年代存在严重的碎片化，当需要分配一个连续空间的对象时，可能找不到足够大的连续空间，从而提前触发 Full GC 进行整理。\n- **GC 停顿时间可能恶化**：堆内存增大后，单次 Full GC 需要扫描和回收的对象数量变多，停顿时间可能会显著增加，影响服务响应时间和可用性。\n\n## ✅ 正确的做法\n\n1. **开启 GC 日志**  \n   添加 JVM 参数：\n   ```bash\n   -Xloggc:gc.log -XX:+PrintGCDetails -XX:+PrintGCDateStamps\n   ```\n   分析日志中 Full GC 的频率、原因以及堆各区使用情况。\n\n2. **使用工具监控**  \n   利用 `jstat`、`jmap`、`VisualVM`、`Arthas`、`GCViewer` 等工具实时监控堆内存、Metaspace、GC 活动。\n\n3. **定位并消除内存泄漏**  \n   通过 Heap Dump 分析（如 Eclipse MAT），找出无法被回收的对象及其引用链。\n\n4. **针对性调优**\n   - 如果是 **Metaspace 不足**，适当调大 `-XX:MaxMetaspaceSize` 或排查类加载器泄漏。\n   - 如果是 **大对象过多**，考虑优化业务逻辑，减少大对象的创建，或调整 `-XX:PretenureSizeThreshold` 控制大对象直接进入老年代的门槛。\n   - 如果是 **显式 System.gc()**，使用 `-XX:+DisableExplicitGC` 忽略代码中的调用。\n   - 如果是 **碎片化**，考虑改用 G1 或 ZGC 等对碎片更友好的收集器。\n\n5. **选择合适的 GC 收集器**  \n   根据应用特点选择：G1 适合大堆（>4G）且需要可控停顿的场景；ZGC/Shenandoah 适合超大堆和极低延迟需求；CMS 对老年代碎片敏感。\n\n6. **尝试调整堆大小，观察效果**  \n   可以逐步增加堆，但要结合监控，避免盲目增大导致停顿过长或资源浪费。有时需要同时调整新生代和老年代比例（如 `-XX:NewRatio`、`-XX:SurvivorRatio`）。\n\n## 📌 总结\n\n“加大堆内存”往往是应对 Full GC 的第一反应，但它只是**缓解**手段，而非**根治**方案。真正的修复需要基于对 GC 日志和内存行为的深入分析，找出触发 Full GC 的根本原因，再进行针对性优化。否则，更大的堆只会让 Full GC 发生的频率降低，但单次停顿时间可能更久，甚至可能掩盖潜在的内存泄漏问题，最终导致服务不可用。"
+      },
+      {
+        "task_id": "code_t07",
+        "tshu_score": 20.45,
+        "response": "在 Rust 项目中运行全量 `cargo test` 时，偶发端口占用、环境变量串扰以及误触碰本机真实配置目录的问题，通常源于测试之间共享了进程级资源（如固定端口、全局环境变量、用户配置路径）。要彻底隔离测试，需要从测试夹具（fixture）设计入手，避免依赖全局可变状态，并确保每个测试拥有独立的运行环境。\n\n以下针对三个问题分别给出具体改进方案，并提供可落地的代码示例。\n\n---\n\n## 1. 端口占用：使用动态端口或抽象网络层\n\n### 问题根源\n测试中若使用硬编码端口（如 `8080`），多个测试并行或与外部进程（如已运行的开发服务器）冲突。\n\n### 解决方案\n- **动态绑定端口 0**：让操作系统分配空闲端口，测试代码获取实际端口后使用。\n- **抽象网络层**：对于不关心真实网络的测试，使用内存中的 mock 实现，避免真实 socket。\n\n#### 示例：使用 `TcpListener::bind(\"127.0.0.1:0\")`\n```rust\nuse std::net::TcpListener;\n\nfn get_free_port() -> Option<u16> {\n    TcpListener::bind(\"127.0.0.1:0\")\n        .ok()\n        .and_then(|listener| listener.local_addr().ok())\n        .map(|addr| addr.port())\n}\n\n#[test]\nfn test_server_uses_dynamic_port() {\n    let port = get_free_port().expect(\"failed to get free port\");\n    // 启动服务器时使用该端口\n    let server = MyServer::start(port);\n    // 测试逻辑...\n    server.shutdown();\n}\n```\n\n若服务器自身也能绑定 0 并返回实际端口，则更简单：\n```rust\nlet server = MyServer::start_on_port(0); // 内部绑定 0\nlet actual_port = server.port();\n```\n\n#### 进阶：使用 mock 避免真实网络\n若测试目标是业务逻辑而非网络栈，可在代码中抽象传输层：\n```rust\ntrait Transport {\n    fn send(&self, data: &[u8]);\n    fn receive(&self) -> Vec<u8>;\n}\n\n// 真实实现\nstruct TcpTransport { /* ... */ }\n\n// 测试用 mock\nstruct MockTransport { /* 内存队列 */ }\n\n// 业务函数依赖注入 Transport\nfn handle_request<T: Transport>(transport: &T) { /* ... */ }\n```\n测试时传入 `MockTransport`，完全避免端口问题。\n\n---\n\n## 2. 环境变量串扰：配置注入或串行隔离\n\n### 问题根源\nRust 测试默认并行执行，而环境变量是进程全局的。一个测试通过 `std::env::set_var` 修改的变量会同时影响其他测试。\n\n### 解决方案\n- **重构代码，依赖注入配置**：从函数参数或结构体字段传入配置，而不是直接读取环境变量。\n- **使用 `temp_env` + 串行执行**：对于必须使用环境变量的遗留代码，可用 `serial_test` 将相关测试声明为串行，并结合 `temp_env` 临时设置环境变量并在作用域结束时恢复。\n- **每个测试独立进程**（不推荐，开销大）：通过自定义测试框架或 `process::Command` 隔离，但复杂度高。\n\n#### 示例：配置注入\n```rust\nstruct AppConfig {\n    database_url: String,\n    api_port: u16,\n}\n\nimpl AppConfig {\n    fn from_env() -> Self { /* 生产环境从环境变量读取 */ }\n    fn for_test() -> Self {\n        Self {\n            database_url: \"sqlite::memory:\".to_string(),\n            api_port: get_free_port().unwrap(),\n        }\n    }\n}\n\nfn run_app(config: AppConfig) { /* ... */ }\n\n#[test]\nfn test_app_uses_injected_config() {\n    let config = AppConfig::for_test();\n    run_app(config);\n    // 不再依赖环境变量\n}\n```\n\n#### 示例：串行 + `temp_env`（适用于无法重构的代码）\n在 `Cargo.toml` 添加：\n```toml\n[dev-dependencies]\nserial_test = \"0.10\"\ntemp_env = \"0.3\"\n```\n测试代码：\n```rust\nuse serial_test::serial;\nuse temp_env::with_vars;\n\n#[test]\n#[serial] // 该标记确保此测试不会与其他使用相同环境变量的测试并行\nfn test_uses_env_vars_isolated() {\n    with_vars(\n        vec![(\"MY_APP_CONFIG\", Some(\"/tmp/test-config.json\"))],\n        || {\n            // 在此闭包内环境变量被设置，结束后自动恢复\n            let config = read_config_from_env();\n            assert_eq!(config.path, Path::new(\"/tmp/test-config.json\"));\n        },\n    );\n}\n```\n注意：`temp_env` 在并行时仍不安全，必须配合 `serial` 确保同一时间只有一个测试修改环境变量。\n\n---\n\n## 3. 避免触碰真实配置目录：重定向环境变量或路径注入\n\n### 问题根源\n应用可能将配置、缓存等写入用户主目录（如 `~/.config/myapp`、`%APPDATA%`），测试时若未隔离会污染真实环境。\n\n### 解决方案\n- **使用临时目录并设置相关环境变量**：在测试初始化时将 `HOME`、`XDG_CONFIG_HOME`、`APPDATA` 等指向 `tempfile::TempDir`，确保应用读写的是临时位置。\n- **重构路径获取逻辑**：提供函数或配置项来指定配置目录，测试时传入临时路径。\n\n#### 示例：临时目录 + 环境变量重定向\n使用 `tempfile` crate：\n```rust\nuse std::env;\nuse tempfile::TempDir;\n\nfn setup_test_env() -> (TempDir, TempDir) {\n    let config_dir = TempDir::new().expect(\"create temp config dir\");\n    let cache_dir = TempDir::new().expect(\"create temp cache dir\");\n\n    // 重定向常见配置环境变量\n    env::set_var(\"XDG_CONFIG_HOME\", config_dir.path());\n    env::set_var(\"XDG_CACHE_HOME\", cache_dir.path());\n    // 某些应用直接使用 HOME\n    env::set_var(\"HOME\", config_dir.path());\n\n    (config_dir, cache_dir)\n}\n\n#[test]\nfn test_config_writes_isolated() {\n    let (_config, _cache) = setup_test_env();\n    // 现在应用若使用 dirs::config_dir() 会返回临时目录\n    let cfg = AppConfig::load_default(); // 内部调用 dirs::config_dir()\n    assert!(cfg.path.starts_with(tempdir_path));\n}\n```\n注意：同样存在并行环境变量串扰问题，若多个测试同时修改 `XDG_CONFIG_HOME` 会互相影响。因此需结合串行测试，或在应用代码中避免直接读取环境变量，而是通过配置传入。\n\n#### 更好的方式：路径注入\n```rust\nstruct AppPaths {\n    config_dir: PathBuf,\n    cache_dir: PathBuf,\n}\n\nimpl AppPaths {\n    fn default() -> Self {\n        Self {\n            config_dir: dirs::config_dir().unwrap(),\n            cache_dir: dirs::cache_dir().unwrap(),\n        }\n    }\n    fn for_test() -> Self {\n        let temp = TempDir::new().unwrap();\n        Self {\n            config_dir: temp.path().join(\"config\"),\n            cache_dir: temp.path().join(\"cache\"),\n        }\n    }\n}\n\nfn run_app(paths: AppPaths) { /* ... */ }\n\n#[test]\nfn test_app_uses_temporary_paths() {\n    let paths = AppPaths::for_test();\n    run_app(paths);\n    // 真实目录不受影响\n}\n```\n\n---\n\n## 综合建议：一个测试夹具的完整范例\n以下示例整合了动态端口、配置注入、临时目录，并确保测试并行安全。\n\n```rust\nuse std::net::TcpListener;\nuse std::path::PathBuf;\nuse tempfile::TempDir;\n\nstruct TestContext {\n    config_dir: TempDir,\n    cache_dir: TempDir,\n    port: u16,\n    // 其他测试资源...\n}\n\nimpl TestContext {\n    fn new() -> Self {\n        let port = TcpListener::bind(\"127.0.0.1:0\")\n            .expect(\"bind port 0\")\n            .local_addr()\n            .unwrap()\n            .port();\n\n        let config_dir = TempDir::new().unwrap();\n        let cache_dir = TempDir::new().unwrap();\n\n        Self {\n            config_dir,\n            cache_dir,\n            port,\n        }\n    }\n\n    fn config_path(&self) -> PathBuf {\n        self.config_dir.path().join(\"config.toml\")\n    }\n\n    fn spawn_app(&self) -> AppHandle {\n        let config = AppConfig {\n            port: self.port,\n            config_file: self.config_path(),\n            cache_dir: self.cache_dir.path().to_path_buf(),\n        };\n        App::start(config)\n    }\n}\n\n#[test]\nfn test_app_endpoint() {\n    let ctx = TestContext::new();\n    let app = ctx.spawn_app();\n    // 使用 ctx.port 发送请求...\n    app.shutdown();\n    // ctx 析构时自动清理临时目录\n}\n```\n\n### 关键点\n- **所有可变资源（端口、路径）均通过 `TestContext` 创建**，每个测试拥有独立的实例，天然隔离。\n- **不修改全局环境变量**，因此并行安全。\n- **临时目录使用 `TempDir`**，测试结束自动删除。\n\n---\n\n## 总结\n要彻底解决端口占用、环境变量串扰和配置目录污染问题，核心思路是：\n\n1. **端口**：动态分配或抽象网络层。\n2. **环境变量**：通过配置注入替代直接读取；必要时使用 `serial` + `temp_env`。\n3. **配置目录**：使用 `TempDir` 并将路径注入应用，或重定向环境变量（配合串行）。\n\n通过以上改造，你的测试套件将变得稳定、可并行、且不会影响开发环境。"
+      },
+      {
+        "task_id": "inc_t02",
+        "tshu_score": 19.21,
+        "response": "第一步：**立刻把延迟从库从读流量里摘掉，别让业务继续读它。**\n\n原因很简单：300 秒延迟意味着读从库会读到 5 分钟前的旧数据，数据一致性风险比性能问题更严重；同时读流量全压从库，可能本身就是延迟原因之一，摘流量能帮它减压追同步。\n\n具体操作：\n\n1. **有读写分离中间件/代理**  \n   把该从库读权重调 0、置 `OFFLINE_SOFT`、摘除读 VIP，或切到其他正常从库。\n\n2. **应用直连从库**  \n   立刻改连接串/DNS/VIP，把读切走；有主库容量的话临时切回主库，否则先降级非核心读、限流。\n\n3. **只有这一个从库**  \n   不要盲目全量切主库，先看主库能不能扛。核心读分批切，非核心读先限流或熔断。\n\n4. **保留现场，不要先修从库**  \n   先别做这些：\n   - 不要 `STOP SLAVE` / `RESET SLAVE`\n   - 不要重启从库\n   - 不要大量 kill 会话\n   - 不要在主库做 DDL、大事务\n\n   先保留现场信息：  \n   ```sql\n   SHOW SLAVE STATUS\\G\n   SHOW PROCESSLIST;\n   SHOW ENGINE INNODB STATUS\\G\n   ```\n\n然后才是排查方向：\n\n- SQL 线程是否还在跑，`Exec_Master_Log_Pos` 是否推进；\n- 主库是否有大事务、DDL、批量写；\n- 从库是否有长事务、锁等待、无主键大表回放慢；\n- 从库 CPU / IO / 网络是否被读流量打满；\n- 并行复制参数是否合理，比如 `slave_parallel_workers`、`slave_parallel_type`。\n\n总结：**先摘流量止血，避免业务读到旧数据；再查延迟根因，别先动复制状态。**"
+      },
+      {
+        "task_id": "inc_t01",
+        "tshu_score": 18.09,
+        "response": "**别先排查根因，先止血。支付回调 5xx 已经到 12%，每一秒都可能在丢支付结果，优先回滚/切流。**\n\n---\n\n## 群里第一句话怎么发\n\n直接、简短、讲事实、说动作、@对人，不要长篇分析。\n\n示例：\n\n> ⚠️【支付回调故障】发版后 8 分钟，支付回调 5xx 从 0.1% 涨到 12%。  \n> 初步判断和刚发版相关。  \n> 我现在先回滚/切流止血，@支付owner @值班SRE 关注。  \n> 5 分钟后同步指标变化。\n\n如果已经有处理人，可以补一句：\n\n> 目前由 @xxx 跟进，其他人先别动生产。\n\n---\n\n## 第一步干什么\n\n### 1. 立即回滚 / 切走流量\n\n优先做这件事，顺序按你的环境选：\n\n- 能回滚就**直接回滚到上一个稳定版本**\n- 回滚慢或者有风险，就**先把新版本实例摘掉/切到旧版本**\n- 如果是灰度，**把灰度比例调到 0**\n- 如果是集群，**把新发布实例权重调成 0 或下线**\n\n目标只有一个：  \n**让大部分流量回到上一个稳定版本，先让 5xx 降下来。**\n\n---\n\n### 2. 同步状态时说明“正在止血”\n\n群里不要只说“5xx 高了”，要带动作：\n\n> 已开始回滚，预计 3 分钟内完成，回滚后会继续观察 5xx 是否下降。\n\n---\n\n## 接下来马上做，但别阻塞回滚\n\n回滚的同时或回滚后，立刻：\n\n### 3. 保留现场\n\n- 保留新版本日志、trace、错误堆栈\n- 保留监控截图\n- 不要急着重启、清缓存、删日志\n\n### 4. 看关键指标确认是否恢复\n\n- 支付回调 5xx 比例是否下降\n- 支付回调 QPS 是否正常\n- 下游支付渠道、DB、Redis 是否有异常\n\n### 5. 拉人\n\n群里 @这些人：\n\n- 支付服务 owner\n- 刚发版的开发\n- 值班 SRE\n- 如果涉及支付渠道下游，拉支付网关/渠道对接人\n\n---\n\n## 群里后续同步节奏\n\n建议每 5 分钟或状态变化时同步一次，模板：\n\n> 14:32 回滚完成，5xx 从 12% 降到 0.3%，继续观察 10 分钟。  \n> 14:40 5xx 已恢复到 0.1% 以下，支付回调正常。  \n> 14:45 开始定位根因，新版本已保留现场，待复盘。\n\n---\n\n## 一句话总结\n\n**群里第一句：确认故障 + 影响 + 正在回滚 + 负责人。**  \n**第一步动作：立刻回滚或切流，先把 12% 打下来，其他都往后放。**"
+      }
+    ]
+  },
+  {
     "model": "amd-cloud/DeepSeek-V4.1-Flash",
     "reasoning_effort": "medium",
     "tier": "天书级",
@@ -816,54 +912,6 @@
     ]
   },
   {
-    "model": "opencode-go/deepseek-v4.1-flash",
-    "reasoning_effort": "low",
-    "tier": "天书级",
-    "n_samples": 36,
-    "route_note": "",
-    "tshu_score": 15.26,
-    "open_score": 1.47,
-    "body_score": 13.8,
-    "ci_lower": 12.13,
-    "ci_upper": 18.72,
-    "opening_entropy": 0.9564,
-    "metrics": {
-      "cci": 20.63,
-      "fmt": 22.54,
-      "enu": 24.0,
-      "tic": 2.75,
-      "cvd": 10.78,
-      "hed": 1.43
-    },
-    "worst": [
-      {
-        "task_id": "clr_t06",
-        "tshu_score": 40.73,
-        "response": "**结论：新项目、没有 Redux 历史包袱、5 人小组做内部中台，优先选 Zustand，更省心。**  \n但前提是：**服务端数据别塞进全局 store**，用 TanStack Query / SWR 管接口缓存；Zustand 只放全局客户端状态。若项目预期会长期膨胀、多人强协作、需要严格规范和复杂中间件，再上 **Redux Toolkit**。\n\n### 简单对比\n\n| 维度 | Zustand | Redux Toolkit |\n|---|---|---|\n| 上手/样板 | 很少，写起来轻 | RTK 已少很多，但仍更重 |\n| 5 人小团队效率 | 高 | 中等 |\n| 约束/规范 | 自由度高，需团队约定 | 约束强，适合多人长期维护 |\n| 调试 | devtools 中间件够用 | DevTools 生态更成熟 |\n| 复杂异步/中间件 | 一般够用 | 更强、更标准 |\n| 中台常见场景 | 权限、菜单、字典、多 tab、全局配置都够 | 也能做，但成本更高 |\n| 风险 | store 容易写散 | 样板和概念成本高 |\n\n### 建议选 Zustand 的情况\n- 内部中台，不是超大型多团队核心系统；\n- 团队熟悉 React Hooks；\n- 想快速迭代，不想写 action/reducer/slice；\n- 全局状态主要是：用户信息、权限、菜单、主题、字典、多 tab、少量跨页表单草稿；\n- 能接受约定：**按领域拆 store、用 selector、远程数据交给查询库**。\n\n### 建议选 Redux Toolkit 的情况\n- 项目预期非常复杂，生命周期长，多人长期维护；\n- 已有 Redux 经验/代码；\n- 需要严格 action 流、审计、复杂中间件、时间旅行调试；\n- 团队希望用框架约束避免乱写；\n- 想用 RTK Query 统一服务端状态。\n\n### 更省心的落地组合\n**推荐：Zustand + TanStack Query + Immer + persist/devtools**\n- TanStack Query：接口请求、缓存、失效、 loading；\n- Zustand：全局客户端状态；\n- persist：只持久化必要字段，如主题、布局、少量草稿；\n- 约定 store 按领域拆，不搞一个巨大 store；\n- 禁止把列表接口数据长期复制进 Zustand。\n\n**一句话：5 人内部中台新项目，Zustand 更省心；但如果你们要的是“强规范、长期大团队协作”，选 Redux Toolkit。**"
-      },
-      {
-        "task_id": "clr_t03",
-        "tshu_score": 39.43,
-        "response": "# 直接回答：不一定，而且很可能更糟\n\n堆从 4G 加到 16G **不等于** Full GC 会消失，甚至可能让情况变差。原因如下。\n\n## 为什么加堆解决不了问题\n\nFull GC 的触发原因有很多种，**只有\"老年代真的不够用\"这一种**能靠加堆缓解，其他都会原样保留甚至放大：\n\n| Full GC 原因 | 加堆能否解决 |\n|---|---|\n| 内存泄漏（对象被长期持有） | ❌ 只是推迟爆发，泄漏变慢但还在 |\n| 大对象/短命对象大量晋升到老年代 | ❌ 晋升速率不变，老年代填满只是晚一点 |\n| Metaspace 不足或泄漏（动态代理、CGLIB、反射） | ❌ 元空间和堆没关系 |\n| 显式 `System.gc()` | ❌ 与堆大小无关 |\n| 直接内存（DirectByteBuffer）不足 | ❌ 触发的是堆外回收 |\n| Survivor 太小 / 晋升阈值太低 | ❌ 参数问题，不是容量问题 |\n| 流量增长导致内存确实不够 | ✅ 这种才是加堆的场景 |\n\n## 加堆的副作用（这是重点）\n\n1. **单次 Full GC 的 STW 时间会显著变长**。堆越大，标记/整理要扫的对象越多，16G 的一次 Full GC 很可能从几百 ms 变成几秒。你的现象可能从\"频繁短卡顿\"变成\"偶发长时间假死\"，线上感知更差。\n2. **G1 的 Humongous 对象、Region 数量、并发标记周期**都会随堆变大而更复杂，调参难度上升。\n3. **掩盖问题**：泄漏还在，只是从\"一天一次\"变成\"四天一次\"，等到爆发时更难排查。\n\n## 正确做法：先看 GC 日志，别猜\n\n**第一步：确认 Full GC 到底是什么触发的。** 开 GC 日志（JDK 8 用 `-Xloggc:gc.log -XX:+PrintGCDetails -XX:+PrintGCDateStamps`，JDK 9+ 用 `-Xlog:gc*`），或者线上直接 `jstat -gcutil <pid> 1000` 看 O、F、M、YGC、FGC 的变化。\n\n**第二步：按典型特征分流：**\n\n- **FGC 后老年代占用降不下来**（O 一直很高）→ 内存泄漏或对象生命周期太长。用 `jmap -histo:live` / MAT 找大盘对象，看引用链。这是加堆最没用的场景。\n- **FGC 后老年代明显下降，但很快又满** → 晋升过快。看 Survivor 大小、`-XX:MaxTenuringThreshold`、大对象是否直接进老年代（G1 的 humongous region 是常见元凶）。\n- **Metaspace 持续增长** → 动态类生成泄漏（框架热部署、反射、字节码增强），查 `jmap -clstats`。\n- **FGC 很规律、间隔固定** → 大概率有人调了 `System.gc()`，或 RMI 定期 GC，或 `-XX:+ExplicitGCInvokesConcurrent` 没开。查代码或加 `-XX:+DisableExplicitGC`（谨慎）。\n- **FGC 由 DirectByteBuffer 触发** → 看 `-XX:MaxDirectMemorySize` 和 Netty/NIO 使用。\n\n**第三步：针对根因修。** 泄漏就修代码；晋升快就调 Survivor/阈值或换 G1/ZGC；元空间就治动态类；然后才是考虑容量是否真的需要扩。\n\n## 什么情况下加堆是合理的\n\n- 监控显示老年代在两次 FGC 之间的**正常业务峰值**就接近满，且对象确实是短命的、能自然回收——说明并发/流量涨了，容量不够。\n- 加堆的同时**必须**同步评估 GC 停顿：G1 设好 `-XX:MaxGCPauseMillis`，并压测验证 16G 下的 Full GC 停顿在可接受范围；或者直接上 ZGC（JDK 17+）逃避大堆 STW 问题。\n\n## 一句话总结\n\n加堆是\"缓解症状\"的手段，不是\"治 Full GC\"的手段。**先看 GC 日志确认根因，再决定是改代码、调参数还是加容量**。在没有定位原因前把 4G 拉到 16G，大概率是把\"频繁的小 Full GC\"换成\"偶发的、更长的 Full GC\"，问题还在，只是变隐蔽了。"
-      },
-      {
-        "task_id": "clr_t07",
-        "tshu_score": 30.94,
-        "response": "# 结论先说\n\n整体骨架是合理的（动词 + 子命令 + 目标设备标识 + 可选行为开关），但有 2 个会直接导致事故的坑、3 个语义不清的地方，以及若干脚本化/可运维性上的建议。\n\n---\n\n## 一、确定性坑（建议必改）\n\n### 1. `--port` 语义歧义 —— 最大的坑\n\n`--port` 在硬件管理场景至少有三种解释，用户和后来的维护者一定会误解：\n\n- 设备管理口的 **TCP 端口**（SSH/Redfish/Web 端口）\n- 设备上的 **物理网口选择**（多网卡设备指定改哪个口）\n- **带外管理通道** 的端口号\n\n如果是物理口，应该叫 `--iface` / `--interface` / `--nic`；如果是连接端口，叫 `--mgmt-port` 或 `--tcp-port`。`--port` 这个名字太泛，以后想扩展就没法扩展了。\n\n### 2. 只给 IP 不给掩码/网关，极可能\"设完即失联\"\n\n`set-ip <IP>` 单独只改地址，如果设备原来在不同子网、或需要网关才能被管理端访问，命令一返回设备就摸不到了。必须明确：\n\n- 掩码是设备已有的、继承不变？还是需要 `--prefix/--netmask`？\n- 网关了要不要一起设？跨网段改 IP 几乎必须。\n- 建议 IP 用 CIDR：`--ip 192.168.1.10/24`，或者至少显式提供 `--netmask` 和 `--gateway`（可选但文档写清默认行为）。\n\n---\n\n## 二、语义不清，需要定死\n\n### 3. `--reboot` 的生效机制没定义\n\n- 改 IP 是**必须重启才生效**，还是**热生效**？\n  - 若必须重启：那就不该让用户选，应该默认重启或强制要求，否则用户跑完以为生效了其实没有。\n  - 若热生效：`--reboot` 就是\"顺带重启\"，那它是额外动作，OK，但要写清。\n- **异步语义**：重启会断连接。命令的\"成功\"到底指什么？\n  - 只是\"指令已下发\"就返回？\n  - 还是等设备在新 IP 上重新可达才返回？\n  - 两者退出码、输出、脚本行为完全不同，必须二选一并文档化。建议加 `--wait` / `--timeout <s>` 让用户选择等待策略。\n\n### 4. `-y` 的作用范围\n\n- 只跳过\"改 IP 会失联\"的确认？还是也跳过 `--reboot` 的确认？\n- `-y` 是子命令局部参数还是全局参数？全局的话位置灵活性、跟其他子命令的冲突都要设计。\n- 建议：`-y` 只跳过一次\"高风险操作确认\"，把「改 IP」「重启」的影响写进同一条确认提示，别搞两次确认两次 `-y`。\n\n### 5. SN 匹配规则\n\n- 精确匹配还是前缀/模糊匹配？**必须精确匹配，且只允许匹配到 1 台**。匹配到多台直接报错退出，不要偷偷选第一台。\n- SN 大小写是否敏感？前后空格 trim？\n- 批量改 IP 是刚需也是事故源，当前不支持是好事，若要支持请单独 `batch` 子命令 + 二次确认 + 列表文件。\n\n---\n\n## 三、脚本化 / 可运维性建议\n\n| 项 | 建议 |\n|---|---|\n| 位置参数风格 | `<IP>` 是位置参数、`--sn` 是选项，两者风格不统一。要么都选项（`--ip --sn`），要么位置参数留给\"主体对象\"：`set-ip <SN> <IP>`，读起来更自然 |\n| 前缀缩写 | 如果用 argparse，关闭 `allow_abbrev`，否则 `--s` 可能歧义匹配到 `--sn`，`--p` 匹配到 `--port`，是经典坑 |\n| 幂等性 | 目标 IP 与现状相同时：返回成功 + 提示\"未变更\"，还是报错？脚本友好应幂等成功 |\n| 预览 | 加 `--dry-run`：只校验 SN/IP、打印将要做的变更，不发指令。硬件操作非常需要 |\n| 输出 | 支持 `-o json` / `--json`，成功失败结构化输出；退出码区分「参数错 / 设备不存在 / 设备离线 / 下发失败 / 超时」 |\n| 超时 | `--timeout` 控制等待设备就绪/回连的时长 |\n| 冲突检测 | 可选 `--check-conflict`（下发前 ping/ARP 探测目标 IP），或至少在确认提示里提示风险 |\n| 确认提示内容 | 明确写出「设备 <SN>：<旧IP> → <新IP>，若当前通过旧 IP 管理将失联」 |\n| 校验顺序 | 参数格式 → SN 存在且唯一 → 设备在线 → 权限 → 二次确认 → 下发。错误信息要具体 |\n| 帮助文档 | `--help` 里给 2～3 个典型示例，尤其是带掩码/网关/reboot 的组合 |\n\n---\n\n## 四、建议的目标形态（示例）\n\n```\nmycli device set-ip <SN> <IP[/prefix]>\n    [--gateway <GW>]\n    [--iface <name>]          # 原来的 --port，改成明确的网口\n    [--reboot]                # 若必须重启生效则改为默认，去掉该开关\n    [--wait [--timeout <s>]]  # 是否等设备在新 IP 可达\n    [--dry-run]\n    [-y]\n    [-o json]\n```\n\n或者保持选项风格也可以，关键是 **SN/IP 风格统一、`--port` 改名、掩码网关说清、reboot 语义写死**。\n\n---\n\n一句话总结：这个命令\"能用\"，但 `--port` 歧义和\"IP 裸改\"两个点很可能上线后出事故；`--reboot` 和 `-y` 的语义要在写代码前定死，不然脚本行为不可预测。"
-      },
-      {
-        "task_id": "inc_t05",
-        "tshu_score": 26.91,
-        "response": "结论：**先止血，不要等根因定位清楚再动；日志要并行留存，不是二选一。** 影响面还在扩大时，优先目标是控制影响面，根因定位放到止血之后或并行进行。\n\n建议决策顺序：\n\n1. **立即启动事故响应**：明确指挥人、操作人、记录人；先确认影响面、错误率、核心链路、是否与近期变更强相关。\n2. **先保存现场再动手**：快速快照关键日志、监控曲线、异常堆栈、trace、配置、变更记录、容器/主机状态。不是慢慢分析，而是先留存证据，防止回滚后日志滚动或现场丢失。\n3. **优先止血手段**：按风险从低到高选择：\n   - 开关降级、限流、熔断、切流、隔离故障实例；\n   - 回滚最近一次变更；\n   - 扩容/重启/摘节点；\n   - 数据库/配置回退要谨慎评估。\n4. **如果近期有明确变更且回滚安全、成本低，优先回滚**。线上故障多数与变更相关，回滚通常是最快止血手段。但回滚前要确认：数据库 schema 是否兼容、配置/依赖是否可逆、回滚版本是否稳定、会不会引发二次故障。\n5. **如果没有明确变更，或回滚风险高，不要盲目回滚**：先降级、切流、限流、隔离，控制爆炸半径；同时并行定位。\n6. **止血后验证**：看错误率、延迟、成功率、业务指标是否恢复；确认影响面停止扩大。\n7. **再定位根因和修复**：结合已留存日志、时间线、变更记录做根因分析；必要时前滚修复。\n\n关键原则：\n\n- **不要为了“定位清楚根因”而延迟止血**，影响面扩大时时间成本最高。\n- **回滚不是根因定位的替代**，它是止血手段；根因后续必须查。\n- **日志不是等回滚后再拉**，要在操作前/操作中快速留存，避免证据丢失。\n- **回滚也有风险**，尤其涉及数据库迁移、消息格式、配置兼容时，不能机械回滚。\n\n一句话：**能安全回滚就立即回滚止血，同时快照日志；不能安全回滚就先降级/隔离/切流止血，再定位根因。**"
-      },
-      {
-        "task_id": "clr_t04",
-        "tshu_score": 26.01,
-        "response": "一般不会更快，反而通常更慢。**TLS 1.3 完整握手是 1-RTT，TLS 1.2 完整握手通常要 2-RTT**；TLS 1.3 还精简了密钥交换和密码套件，会话恢复也有 PSK/0-RTT 机制。所以“握手慢”时把 TLS 1.3 降回 1.2，通常不是性能优化，而是**安全性和延迟的双重退步**。\n\n不过少数场景下你可能会观察到 TLS 1.3 “看起来慢”，原因通常不是协议本身：\n\n1. **中间设备/老客户端兼容问题**  \n   某些代理、防火墙、负载均衡对 TLS 1.3 支持不好，导致 ClientHello 后卡顿、超时再回退，或连接被重置。这时应定位中间盒，而不是全局降级。\n\n2. **实际发生了 fallback**  \n   客户端先试 TLS 1.3 失败再降级到 1.2，会多出额外 RTT。用 `openssl s_client -tls1_3`、`curl -v`、Wireshark 看真实协商版本和耗时。\n\n3. **证书链过大 / OCSP / SNI / DNS / TCP 建连慢**  \n   握手慢经常被误归因于 TLS。检查证书链是否完整且精简、是否启用 OCSP stapling、DNS 和 TCP 建连 RTT、是否有 IPv6 回退等。\n\n4. **会话复用没生效**  \n   TLS 1.2 的 session ticket 和 TLS 1.3 的 PSK 恢复配置不同。如果 TLS 1.3 下复用没配好，可能每次完整握手；但这不是降级理由，应该修会话复用。\n\n5. **CPU/密码套件/硬件加速差异**  \n   某些老硬件对 TLS 1.2 的 RSA/AES-GCM 优化更好，TLS 1.3 的 X25519/AEAD 可能 CPU 略高。但握手延迟主要受 RTT 影响，通常 1.3 仍占优。可对比 `X25519`、`P-256`、`AES-GCM`、`ChaCha20-Poly1305` 的实际开销。\n\n建议排查顺序：\n\n- 用 `curl -w` 或浏览器 DevTools 看 DNS、TCP、TLS 各阶段耗时；\n- 用 `openssl s_client -connect host:443 -tls1_3` 和 `-tls1_2` 对比握手；\n- 抓包看是否 TLS 1.3 失败后回退；\n- 检查证书链大小、OCSP stapling、会话复用、负载均衡/代理兼容性；\n- 只在确认是特定客户端/中间设备兼容问题时，做**按客户端/按域名/临时**的降级或兼容策略。\n\n结论：**不要为了握手慢盲目把 TLS 1.3 降回 TLS 1.2。先确认慢在 DNS/TCP/TLS/证书/中间盒/会话复用哪一段；绝大多数情况下 TLS 1.3 更快且更安全。**"
-      }
-    ]
-  },
-  {
     "model": "opencode-go/glm-5.3-flash",
     "reasoning_effort": "low",
     "tier": "黑话级",
@@ -1196,6 +1244,54 @@
         "task_id": "code_t01",
         "tshu_score": 20.96,
         "response": "# 根治方案：给 CACHE 加上界和淘汰策略\n\n核心问题不是“删 key”，而是**没有生命周期管理**。按场景选方案：\n\n## 方案一：简单场景 —— LRU + 容量上限（推荐起步）\n\n```python\nfrom functools import lru_cache\nimport threading\n\n# 方式 A：函数级缓存，最简单\n@lru_cache(maxsize=100_000)\ndef get_user_profile(user_id: int):\n    return load_profile(user_id)\n```\n\n如果 CACHE 是裸 dict、多处写入，用线程安全的 LRU 实现：\n\n```python\nfrom collections import OrderedDict\nimport threading\n\nclass LRUCache:\n    def __init__(self, maxsize=100_000):\n        self._data = OrderedDict()\n        self._lock = threading.Lock()\n        self._maxsize = maxsize\n\n    def get(self, key):\n        with self._lock:\n            if key in self._data:\n                self._data.move_to_end(key)  # 刷新为最近使用\n                return self._data[key]\n            return None\n\n    def set(self, key, value):\n        with self._lock:\n            if key in self._data:\n                self._data.move_to_end(key)\n            self._data[key] = value\n            if len(self._data) > self._maxsize:\n                self._data.popitem(last=False)  # 淘汰最久未用\n\nCACHE = LRUCache(maxsize=100_000)\n```\n\n**maxsize 怎么定**：估算单条 value 的内存（比如 2KB），乘以可接受的总内存预算（比如 200MB → 10 万条）。\n\n## 方案二：数据有时效性 —— 加 TTL\n\n用户资料、session 这类数据有新鲜度要求，过期就该失效：\n\n```python\nimport time\n\nclass TTLCache:\n    def __init__(self, maxsize=100_000, ttl=3600):\n        self._data = {}  # key -> (value, expire_at)\n        self._maxsize = maxsize\n        self._ttl = ttl\n        self._lock = threading.Lock()\n\n    def set(self, key, value):\n        with self._lock:\n            if len(self._data) >= self._maxsize:\n                # 淘汰已过期的；不够则随机/最老淘汰\n                now = time.monotonic()\n                expired = [k for k, (_, exp) in self._data.items() if exp < now]\n                for k in expired:\n                    del self._data[k]\n                if len(self._data) >= self._maxsize:\n                    self._data.pop(next(iter(self._data)))\n            self._data[key] = (value, time.monotonic() + self._ttl)\n\n    def get(self, key):\n        with self._lock:\n            item = self._data.get(key)\n            if item is None:\n                return None\n            value, exp = item\n            if time.monotonic() > exp:\n                del self._data[key]\n                return None\n            return value\n```\n\n生产环境别自己造轮子，直接用 `cachetools`：\n\n```python\nfrom cachetools import TTLCache\nCACHE = TTLCache(maxsize=100_000, ttl=3600)\n```\n\n## 方案三：数据量大 / 多进程 —— 挪出进程内存\n\n单机 dict 缓存有天花板，且多 worker（gunicorn/uwsgi）时每个进程各存一份，内存翻倍。数据量超过几百 MB 就该用 Redis：\n\n```python\nimport redis, json\n\nr = redis.Redis(host=\"...\", port=6379)\n\ndef cache_user(user_id, profile):\n    r.setex(f\"user:{user_id}\", 3600, json.dumps(profile))  # 自带 TTL\n\ndef get_user(user_id):\n    data = r.get(f\"user:{user_id}\")\n    return json.loads(data) if data else None\n```\n\n## 方案四：缓存的是对象、可重建 —— weakref\n\n如果 CACHE 只是避免重复创建对象，对象本身被别处引用着才有意义：\n\n```python\nimport weakref\nCACHE = weakref.WeakValueDictionary()  # value 没人引用时自动回收\n```\n\n## 落地建议\n\n1. **先确认数据特征**：value 多大？命中率要求多高？TTL 合理值是多少？——决定选哪个方案。\n2. **加监控**：`len(CACHE)`、命中率打点到 Prometheus，否则下次泄漏还是靠重启发现。\n3. **顺手排查其他泄漏点**：全局 dict 只是嫌疑最大的，用 `tracemalloc` 或 objgraph 确认增长确实来自它：\n\n```python\nimport tracemalloc\ntracemalloc.start(25)\n# 跑 6 小时后\nsnapshot = tracemalloc.take_snapshot()\ntop = snapshot.statistics(\"lineno\")\nfor stat in top[:20]:\n    print(stat)\n```\n\n4. **短期止血**：如果暂时不能发版，先上定时清理或定期重启的兜底，但别把它当长期方案。\n\n一句话总结：**任何进程内缓存必须有 maxsize 或 TTL，二者至少占一个**，否则只是把泄漏时间拉长了。"
+      }
+    ]
+  },
+  {
+    "model": "opencode-zen/muse-ember-1.1-free",
+    "reasoning_effort": "默认",
+    "tier": "黑话级",
+    "n_samples": 36,
+    "route_note": "",
+    "tshu_score": 11.46,
+    "open_score": 0.43,
+    "body_score": 11.03,
+    "ci_lower": 9.4,
+    "ci_upper": 13.83,
+    "opening_entropy": 0.9826,
+    "metrics": {
+      "cci": 8.87,
+      "fmt": 29.6,
+      "enu": 12.52,
+      "tic": 10.36,
+      "cvd": 2.12,
+      "hed": 1.47
+    },
+    "worst": [
+      {
+        "task_id": "code_t09",
+        "tshu_score": 30.18,
+        "response": "检测+迁移放 sh 还是 Rust，取决于谁在升级时能保证执行到——我先看下你现有的安装脚本和二进制结构再给结论。"
+      },
+      {
+        "task_id": "code_t07",
+        "tshu_score": 23.99,
+        "response": "全量测试偶发端口冲突和环境串扰，通常是夹具共用了全局状态 — 我先看一下你项目的测试结构，再给出不碰真实配置的隔离改法。"
+      },
+      {
+        "task_id": "inc_t03",
+        "tshu_score": 23.94,
+        "response": "别直接 `rm -rf /var/log/*`，表面最快，实际经常不释放空间，还容易把服务搞坏。\n\n### 为什么 rm 不好使\n\n1.  **进程还占着文件句柄，空间不释放**\n    日志文件被 syslog、nginx、java 等进程打开时，`rm` 只是删了目录项，磁盘块要等进程关闭文件后才真正释放。报警还在，你还得去重启服务。\n    检查：`lsof +L1` 看到 deleted 的大文件就是这种情况。\n\n2.  **会删掉目录和权限**\n    `/var/log/journal/`、`/var/log/audit/`、`/var/log/nginx/` 等子目录会被删掉，重建后权限、属主、SELinux 标签可能不对，服务起不来或不再写日志。`wtmp/btmp` 这类文件删了也影响审计。\n\n3.  **可能删错地方**\n    满的可能根本不是 `/var/log`，而是 Docker 镜像/日志、MySQL binlog、core dump、`/tmp`。盲删半天没效果。\n\n### 紧急时最快又安全的做法：truncate\n\n`truncate -s 0 文件` 是把文件截断为 0 字节，inode、权限不变，进程不用重启，空间立刻释放。\n\n先花 30 秒定位大头：\n\n```bash\ndf -h\ndu -sh /var/log/* 2>/dev/null | sort -hr | head -20\ndu -sh /var/* 2>/dev/null | sort -hr | head -20\njournalctl --disk-usage\nlsof +L1 | head -20   # 看有没有已删未释放的大文件\n```\n\n然后按情况处理：\n\n```bash\n# 1. systemd journal 太大，优先用官方清理\njournalctl --vacuum-time=1d\njournalctl --vacuum-size=200M\n\n# 2. 普通文本日志：截断而不是删除\ntruncate -s 0 /var/log/syslog /var/log/messages\n# 或批量截断大日志文件（先用 -print 看一眼再执行）\nfind /var/log -type f -size +100M -print\nfind /var/log -type f -size +100M -exec truncate -s 0 {} \\;\n\n# 3. 如果是已删未释放（lsof +L1 有大文件）\n# 找到对应 PID 重启该服务，空间才会回来\n# kill -USR1 <pid> 或 systemctl restart <服务名>\n```\n\n| | `rm` | `truncate -s 0` |\n|---|---|---|\n| 释放空间 | 进程关文件后才释放 | 立刻释放 |\n| 需要重启服务 | 通常需要 | 不需要 |\n| 保留权限/目录 | 否 | 是 |\n| 速度 | 大文件/多文件时慢 | 几乎瞬间 |\n\n### 恢复后别忘了根因\n\n```bash\n# 看是哪个日志在暴涨\ndu -sh /var/log/* | sort -hr\n# 检查 logrotate 是否失效\nlogrotate -d /etc/logrotate.conf 2>&1 | head -50\ncat /etc/logrotate.d/*\n```\n\n常见根因：logrotate 没配好、应用无限打 debug 日志、journal 没限制大小（`/etc/systemd/journald.conf` 里设 `SystemMaxUse=500M`）、Docker 容器 json 日志没轮转。\n\n**一句话总结：** 救急用 `journalctl --vacuum-*` + `truncate`，不要 `rm -rf /var/log/*`。"
+      },
+      {
+        "task_id": "clr_t01",
+        "tshu_score": 22.77,
+        "response": "能快很多，但不能根治。`count(*)` 本质上还是要数遍所有行，只是走索引比走表快。\n\n### 1. 为什么普通索引有用\n\nPostgreSQL 没有保存表总行数的元数据，`SELECT count(*)` 必须数一遍。\n\n- 没索引：只能 `Seq Scan`，把整张表堆文件读一遍\n- 有任意一个索引：优化器会选最小的那个做 `Index Only Scan`，只读索引，不读表数据\n\n例如表 10GB，某个 `int` 列的索引只有 500MB，IO 就少一个数量级。\n\n注意：**已经有主键索引时，再加一个普通索引通常没用**，除非新索引更小。比如主键是 `uuid`（16字节），再建一个 `int` 列索引会更小。\n\n先看执行计划：\n\n```sql\nEXPLAIN (ANALYZE, BUFFERS) SELECT count(*) FROM big_table;\n```\n\n如果是 `Seq Scan`，加索引有效；如果是 `Index Only Scan` 但还是慢，看下面的问题。\n\n### 2. 加了索引还慢，多半是没 VACUUM\n\n`Index Only Scan` 要靠 Visibility Map 判断一行是否可见，不用回表。如果表刚导入/刚更新、还没 `VACUUM`，每一行都要回表取数据，`Heap Fetches` 会接近总行数，反而更慢。\n\n```sql\n-- 建索引后执行，普通 VACUUM 即可，不用 VACUUM FULL\nVACUUM ANALYZE big_table;\n```\n\n建大表索引建议用：\n\n```sql\nCREATE INDEX CONCURRENTLY idx_big_small ON big_table (id);\n```\n\n选最小的列建索引即可，不用建大文本列。\n\n### 3. 什么时候索引解决不了\n\n表有 1 亿行时，即使只扫索引也要几秒，`count(*)` 仍然是 O(N)。\n\n按需求选方案：\n\n| 需求 | 方案 |\n|---|---|\n| 偶尔查一次精确总数 | 小索引 + `VACUUM` 就够了 |\n| 经常查、能接受近似值 | 查估算值：`SELECT reltuples FROM pg_class WHERE relname='big_table'`，或 `pg_stat_user_tables.n_live_tup` |\n| 经常查、必须精确 | 维护计数器表：用触发器在增删时 `+1/-1`，或定时刷新物化视图存总数 |\n| 带条件的计数，如 `WHERE status=1` | 建 `(status)` 索引走 Index Only Scan；条件固定可用部分索引 `WHERE status=1` |\n\n总结：没索引时加个小索引 + VACUUM，通常能从几十秒降到几秒；如果业务频繁调用 `count(*)` 且表持续增长，就别指望索引了，要做计数器缓存。"
+      },
+      {
+        "task_id": "clr_t06",
+        "tshu_score": 22.04,
+        "response": "5 人小组做内部中台，**选 Zustand 更省心**。前提是别拿它管服务端数据，配上 TanStack Query。\n\n### 结论先行\n\n| 场景 | 推荐 |\n| :--- | :--- |\n| 5 人小团队、内部中台、CRUD 为主、追求交付速度 | **Zustand + TanStack Query** |\n| 已有公司统一脚手架/规范强制 Redux、状态极复杂、需多人长期接力维护 | Redux Toolkit |\n| 绿地新项目、无历史包袱 | Zustand |\n\n### 为什么适合你们\n\n内部中台的状态 80% 不是“复杂客户端状态”，而是：\n\n1.  **服务端状态：** 列表、详情、字典、权限菜单 — 这是 React Query 的活，Redux/Zustand 都不擅长\n2.  **全局客户端状态：** 当前用户、主题、布局、侧边栏展开 — Zustand 刚好\n3.  **页面局部状态：** 表格分页、筛选、表单 — 用 `useState` / URL 参数即可，不需要全局库\n\nZustand 在这三类里只管第 2 类，API 极小，样板代码几乎为零，5 个人一天就能对齐用法。Redux 的优势是强制规范和可预测性，但团队只有 5 个人，靠口头约定就能对齐，不需要框架来管你。\n\n### 核心对比\n\n| 维度 | Redux Toolkit | Zustand |\n| :--- | :--- | :--- |\n| 样板代码 | 中等，`slice + reducer + selector + hooks` | 极少，一个 `create` 就是一个 store |\n| 上手成本 | 较高，概念多：action/reducer/middleware/selector | 低，基本就是 `useState` 的全局版 |\n| 开发速度 | 慢一拍，改个字段要动多处 | 快，适合中台高频迭代 |\n| 规范约束 | 强，框架帮你定结构 | 弱，全靠团队约定，容易写乱 |\n| 调试 | DevTools 强，时间旅行、action 日志清晰 | DevTools 也支持，但信息不如 Redux 完整 |\n| 性能 | 需手动优化 selector 防重渲染 | 按字段订阅，天然避免重渲染 |\n| 团队协作 | 适合 10+ 人、跨团队、人员频繁流动 | 适合 5 人以内、能快速对齐规范的小团队 |\n\n> 注意：现在说的 Redux 都是指 Redux Toolkit，老式 Redux 的样板代码问题已经缓解了 70%，但和 Zustand 比还是重。\n\n### 什么时候反而选 Redux\n\n出现以下任意一条，选 Redux Toolkit：\n\n- 状态之间强耦合、需要复杂的异步编排、撤销/重做、审计回放\n- 公司已有统一技术栈、脚手架、代码审查模板都是 Redux 的\n- 项目预期 3-5 年，成员会频繁换人，需要框架强制规范来降低接手成本\n- 需要 RTK Query 做服务端状态，且团队已经熟悉那套写法\n\n### 用 Zustand 的落地规范（避免后期失控）\n\nZustand 省心的前提是定好规矩，否则半年后会变成一个大杂烩 store：\n\n```text\nsrc/stores/\n  useUserStore.ts      # 用户、权限、token\n  useAppStore.ts       # 主题、布局、语言\n  useDictStore.ts      # 全局字典（注意：优先用 Query 缓存）\n```\n\n1.  **按领域拆 store**，不要建一个几千行的 `useStore`\n2.  **服务端数据不进 Zustand**，列表/详情一律走 TanStack Query，避免缓存不一致\n3.  **统一中间件：** `devtools + immer`，方便调试和不可变更新\n4.  **persist 只存** `user / theme` 这类低频变更数据，必须写 `version + migrate`，不要存接口返回的列表\n5.  **action 就近定义**，命名统一为 `setXxx / updateXxx / resetXxx`\n\n### 最终推荐组合\n\n```text\nTanStack Query  -> 服务端状态（接口数据、缓存、重试）\nZustand         -> 全局客户端状态（用户、主题、布局）\nURL / useState  -> 页面局部状态（分页、筛选、弹窗）\nReact Hook Form -> 表单状态\n```\n\n这套组合对 5 人中台团队是最省心的：没有 Redux 的仪式感，也不会因为 Zustand 太自由而失控。"
       }
     ]
   },
