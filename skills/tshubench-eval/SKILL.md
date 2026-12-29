@@ -36,7 +36,7 @@ metadata:
        --out-dir "/tmp/tshu_raw"
      ```
    - 非默认思考档位另传 `--reasoning-effort <effort>`（或在模型名后写 `model:effort`，解析限制见下方坑点）。
-   - 跑完后把扁平输出**重命名/整理**到仓库约定路径 `runs/<provider>/<model_slug>_<effort>.jsonl`：全部小写，模型标识中的 `/` 与 `:` 改为 `-`，`<provider>` 取 models.dev 上的 provider 段，`<effort>` 用实际档位（如 `low`/`medium`/`high`/`default`）。例：`openrouter/google/gemma-4-31b-it:free` → `runs/openrouter/google-gemma-4-31b-it-free_<effort>.jsonl`。
+  - 跑完后把扁平输出**重命名/整理**到仓库约定路径 `runs/<研发厂商>/<model_slug>_<effort>.jsonl`：目录用模型研发厂商（不是转发渠道，如 OpenRouter/代理网关），文件名去掉厂商前缀；全部小写，模型标识中的 `/` 与 `:` 改为 `-`。例：`google/gemma-4-31b-it:free`（经 OpenRouter 渠道转发采样）→ `runs/google/gemma-4-31b-it-free_<effort>.jsonl`，渠道信息写进 PR 正文「来源与供应商」。
    - **并发**：一般默认并发以目标接口的限流政策和用户要求为准；当用户要求串行、或实测出现共享池 429 时，将 `--concurrency` 设为 1。
    - **含冒号的模型 ID 坑点（已修复，仅在 PR 分支，尚未合并/发布）**：已发布版上游按第一个 `:` 切分 `model:effort`，会把 OpenRouter `:free` 变体（如 `openrouter/google/gemma-4-31b-it:free`，models.dev 上 provider 为 `openrouter`）的 `:free` 误当档位并实际请求被剥掉 `:free` 的错误模型。修复在 PR #12 分支 `fix/runner/free-suffix-incremental`（**尚未合并**）：在此场景下在该 PR 分支的 worktree 里用 `uv run tshu ...` 运行，不要用已发布版/uvx 跑这类 spec；也绝不能默默接受被剥掉 `:free` 的模型 ID 开始评测。
   - **已发布版写入行为**：采样在全部 36 题完成后才一次性写出输出，Rich 进度条在非 TTY（后台运行）下被禁用，后台跑时没有逐条进度，被杀掉的运行会丢失该模型的全部样本。逐条 append+flush、逐条完成日志与断点续跑只在 PR #12 分支（**尚未合并**）的 worktree 中可用；用已发布版/uvx 时不要指望中途落盘或续跑。
