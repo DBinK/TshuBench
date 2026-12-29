@@ -171,47 +171,124 @@ def test_execute_live_writes_each_sample_immediately(tmp_path, monkeypatch):
     assert [line["task_id"] for line in lines] == ["t1", "t2"]
 
 
-def test_execute_live_resume_skips_completed_and_reruns_failed(tmp_path, monkeypatch):
-    monkeypatch.setenv("TEST_KEY", "sk-test")
-    out = tmp_path / "out.jsonl"
-    preexisting = [
-        Sample(task_id="t1", model="m", response="旧答复", reasoning_effort="默认"),
-        Sample(task_id="t2", model="m", response="", reasoning_effort="默认"),
-        Sample(task_id="t1", model="m", response="重复行最新值", reasoning_effort="默认"),
-        Sample(task_id="t3", model="m", response="不在本次 limit 范围", reasoning_effort="默认"),
-        Sample(task_id="tX", model="m", response="范围外任务", reasoning_effort="默认"),
-    ]
-    out.write_text(
-        "\n".join(s.model_dump_json() for s in preexisting) + "\n",
-        encoding="utf-8",
-    )
-    calls = []
+def _existing_sample(task_id: str, **overrides) -> Sample:
+    fields = {
+        "task_id": task_id,
+        "model": "m",
+        "response": f"旧答复-{task_id}",
+        "reasoning_effort": "默认",
+        "temperature": 0.3,
+        "max_tokens": 8192,
+        "suite_hash": "suite-a",
+    }
+    fields.update(overrides)
+    return Sample(**fields)
 
+
+def _write_existing(out, samples) -> bytes:
+    out.write_text("\n".join(s.model_dump_json() for s in samples) + "\n", encoding="utf-8")
+    return out.read_bytes()
+
+
+def _install_fake_call_once(monkeypatch, calls: list) -> None:
     async def fake_call_once(client, base_url, api_key, model, task, *args, **kwargs):
         calls.append(task.id)
+        # args 依次为 temperature/max_tokens/reasoning_effort，与 call_once 前三个位置参数对齐。
+        temperature, max_tokens, effort = (list(args) + [0.3, 8192, ""])[:3]
         return Sample(
             task_id=task.id,
             model=model,
             response=f"新答复-{task.id}",
             latency_ms=12.0,
-            reasoning_effort="默认",
+            reasoning_effort=effort or "默认",
+            temperature=temperature,
+            max_tokens=max_tokens,
+            suite_hash=kwargs.get("suite_hash", ""),
         )
 
     monkeypatch.setattr(run, "call_once", fake_call_once)
-    tasks = {"t1": _task("t1"), "t2": _task("t2"), "t3": _task("t3")}
-    asyncio.run(
-        run.execute_live(
-            tasks,
-            model="m",
-            base_url="https://example.invalid/v1",
-            api_key_env="TEST_KEY",
-            out=out,
-            concurrency=1,
-            limit=2,
-        )
+
+
+def _run_live(tasks, out, **kwargs) -> None:
+    defaults = {
+        "model": "m",
+        "base_url": "https://example.invalid/v1",
+        "api_key_env": "TEST_KEY",
+        "out": out,
+        "concurrency": 1,
+        "suite_hash": "suite-a",
+    }
+    defaults.update(kwargs)
+    asyncio.run(run.execute_live(tasks, **defaults))
+
+
+def _read_lines(out) -> list[dict]:
+    return [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def test_execute_live_resume_skips_completed_and_reruns_failed(tmp_path, monkeypatch):
+    monkeypatch.setenv("TEST_KEY", "sk-test")
+    out = tmp_path / "out.jsonl"
+    _write_existing(
+        out,
+        [
+            _existing_sample("t1", response="旧答复"),
+            _existing_sample("t2", response=""),
+            _existing_sample("t1", response="重复行最新值"),
+        ],
     )
-    # t1 已完成（含重复行）跳过；t2 空回复失败重跑；t3 不在 limit 内不跑也不保留。
+    calls = []
+    _install_fake_call_once(monkeypatch, calls)
+    tasks = {"t1": _task("t1"), "t2": _task("t2")}
+    _run_live(tasks, out)
+    # t1 已完成（含重复行）跳过；t2 空回复失败重跑；归一化后无重复。
     assert calls == ["t2"]
-    lines = [json.loads(line) for line in out.read_text(encoding="utf-8").splitlines() if line.strip()]
+    lines = _read_lines(out)
     assert [line["task_id"] for line in lines] == ["t1", "t2"]
     assert lines[0]["response"] == "重复行最新值"
+
+
+def test_execute_live_conflict_preserves_file_and_never_calls(tmp_path, monkeypatch):
+    monkeypatch.setenv("TEST_KEY", "sk-test")
+    calls = []
+    _install_fake_call_once(monkeypatch, calls)
+    tasks = {"t1": _task("t1"), "t2": _task("t2")}
+    scenarios = [
+        # (子目录名, 已有样本, 本次运行 kwargs)
+        ("suite-hash", [_existing_sample("t1", suite_hash="suite-OTHER")], {}),
+        ("temperature", [_existing_sample("t1", temperature=0.7)], {}),
+        ("max-tokens-small", [_existing_sample("t1", max_tokens=4096)], {}),
+        ("model", [_existing_sample("t1", model="other-model")], {}),
+        ("effort", [_existing_sample("t1", reasoning_effort="low")], {}),
+        (
+            "limit-shrink",
+            [_existing_sample("t1"), _existing_sample("t2"), _existing_sample("t3")],
+            {"limit": 2},
+        ),
+    ]
+    for name, existing, run_kwargs in scenarios:
+        out = tmp_path / name / "out.jsonl"
+        out.parent.mkdir(parents=True)
+        before = _write_existing(out, existing)
+        run_tasks = {**tasks, "t3": _task("t3")} if name == "limit-shrink" else tasks
+        with pytest.raises(SystemExit, match="未修改原文件"):
+            _run_live(run_tasks, out, **run_kwargs)
+        # 冲突时原文件逐字节不变，且从未发出任何采样调用。
+        assert out.read_bytes() == before, name
+    assert calls == []
+
+
+def test_execute_live_resumes_escalated_max_tokens_and_legacy_empty_suite_hash(tmp_path, monkeypatch):
+    monkeypatch.setenv("TEST_KEY", "sk-test")
+    out = tmp_path / "out.jsonl"
+    # call_once 截断重试会落盘翻倍后的预算（16384 >= 本次基础 8192，兼容）；
+    # 历史样本 suite_hash 为空（未记录）同样兼容当前非空 hash。
+    _write_existing(out, [_existing_sample("t1", max_tokens=16384, suite_hash="")])
+    calls = []
+    _install_fake_call_once(monkeypatch, calls)
+    tasks = {"t1": _task("t1"), "t2": _task("t2")}
+    _run_live(tasks, out)
+    assert calls == ["t2"]
+    lines = _read_lines(out)
+    assert [line["task_id"] for line in lines] == ["t1", "t2"]
+    assert lines[0]["max_tokens"] == 16384

@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -228,6 +229,90 @@ def load_completed_samples(path: str | Path) -> dict[str, Sample]:
     return done
 
 
+
+def _load_all_samples(path: Path) -> list[Sample]:
+    """读取已有输出的全部行（校验用）。
+
+    任一行无法解析即拒绝续跑（SystemExit）：无法核实配置的行绝不能被当作不存在而默默丢弃或继续混写。
+    本函数只读不写，失败时原文件保持不变。
+    """
+    if not path.exists():
+        return []
+    samples: list[Sample] = []
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            samples.append(Sample.model_validate_json(line))
+        except Exception as exc:  # noqa: BLE001 - 解析失败即冲突，见 docstring
+            raise SystemExit(
+                f"已有输出文件 {path}:{lineno} 无法解析，拒绝续跑且未修改原文件：{exc}。"
+                "该文件可能属于另一次运行配置，请改用其他 --out 路径，或自行删除/处理该文件后重试。"
+            ) from exc
+    return samples
+
+
+def _check_existing_compatible(
+    samples: list[Sample],
+    *,
+    path: Path,
+    model: str,
+    resolved_effort: str,
+    suite_hash: str,
+    temperature: float,
+    max_tokens: int,
+    selected_ids: set[str],
+) -> None:
+    """续跑前对已有全部行做运行配置与选中范围校验，不一致即 SystemExit 且不触碰原文件。
+
+    - suite_hash：历史样本可能没有（空）。仅当双方都非空且不同才判定冲突——空值是
+      「未记录」，不是某个具体题库，允许续跑；两个不同的非空 hash 绝不混写。
+    - max_tokens：call_once 截断重试时会把预算翻倍落盘（current_budget 可达数倍基础值），
+      故已存样本的预算 >= 本次基础预算即兼容，仅更小的预算才说明上次运行配置不同。
+    - task_id 必须全部落在本次选中集内：--limit 缩小等情形下，范围外的行既不能被
+      当作已完成保留，也不能被静默删除（那会丢用户数据），一律拒绝并保全原文件。
+    """
+    conflicts: list[str] = []
+    for s in samples:
+        if s.task_id not in selected_ids:
+            conflicts.append(f"{s.task_id}: 不在本次选中范围（--limit 可能已缩小）")
+        if s.model != model:
+            conflicts.append(f"{s.task_id}: 模型 {s.model!r} != 本次 {model!r}")
+        effort = s.reasoning_effort or "默认"
+        if effort != resolved_effort:
+            conflicts.append(f"{s.task_id}: 思考档位 {effort!r} != 本次 {resolved_effort!r}")
+        if s.suite_hash and suite_hash and s.suite_hash != suite_hash:
+            conflicts.append(f"{s.task_id}: 题库 hash {s.suite_hash!r} != 本次 {suite_hash!r}")
+        if abs(s.temperature - temperature) > 1e-9:
+            conflicts.append(f"{s.task_id}: temperature {s.temperature} != 本次 {temperature}")
+        if s.max_tokens < max_tokens:
+            conflicts.append(f"{s.task_id}: max_tokens {s.max_tokens} < 本次基础预算 {max_tokens}")
+    if conflicts:
+        detail = "；".join(conflicts)
+        raise SystemExit(
+            f"已有输出文件 {path} 与本次运行配置/选中范围不一致，拒绝续跑且未修改原文件：{detail}。"
+            "该文件属于另一次运行（如不同题库/温度/预算/模型/档位，或 --limit 已变更），"
+            "请改用其他 --out 路径，或自行删除/备份该文件后重试。"
+        )
+
+
+def _atomic_write_jsonl(path: Path, samples: list[Sample]) -> None:
+    """原子覆写 JSONL：同目录临时文件写完 flush+fsync 后 os.replace，崩溃只损失临时文件、不毁原文件。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            for s in samples:
+                fh.write(json.dumps(s.model_dump(), ensure_ascii=False) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    logger.success(f"写出 {len(samples)} 条 -> {path}")
+
 def run_demo(tasks: dict[str, Task], prefix: str) -> None:
     sampled_at = datetime.now().strftime("%Y-%m-%d")
     tidy = [
@@ -275,8 +360,11 @@ async def execute_live(
 
     每条样本完成后立即追加并 flush 到输出文件（写操作用 asyncio 锁串行化，
     并发时不交错），后台（非 TTY）运行时也能看到逐条完成日志；进度条随之失效时
-    日志仍在。启动时若输出文件已存在，读取已完成的任务（见 load_completed_samples，
-    且模型与档位须与本次一致）并跳过，只补跑未完成的，最终文件恰好包含本次选中的任务。
+    日志仍在。启动时若输出文件已存在，先对全部已有行校验本次运行配置（模型/档位/
+    题库 hash/temperature/max_tokens）与选中范围（见 _check_existing_compatible）：
+    不一致即 SystemExit 并原样保全文件，绝不先截断再校验。通过后才做归一化——
+    原子重写为已完成子集（剔除空回复失败行与重复行，_atomic_write_jsonl）并跳过
+    已完成任务，只补跑未完成的，最终文件恰好包含本次选中的任务。
     """
     api_key = os.environ.get(api_key_env, "")
     if not api_key:
@@ -286,16 +374,25 @@ async def execute_live(
     selected = list(tasks.values())[:limit] if limit else list(tasks.values())
     selected_ids = {t.id for t in selected}
     resolved_effort = reasoning_effort or "默认"
-    existing = load_completed_samples(out_path)
-    completed = {
-        tid: s
-        for tid, s in existing.items()
-        if tid in selected_ids and s.model == model and (s.reasoning_effort or "默认") == resolved_effort
-    }
+    existing_rows = _load_all_samples(out_path)
+    _check_existing_compatible(
+        existing_rows,
+        path=out_path,
+        model=model,
+        resolved_effort=resolved_effort,
+        suite_hash=suite_hash,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        selected_ids=selected_ids,
+    )
+    completed: dict[str, Sample] = {}
+    for s in existing_rows:
+        if s.response.strip():
+            completed[s.task_id] = s
     pending = [t for t in selected if t.id not in completed]
     if out_path.exists():
-        # 归一化：剔除失败/重复/不在本次选中范围/异模型异档位的旧行，避免追加时重复 task_id。
-        write_jsonl(out_path, [completed[t.id] for t in selected if t.id in completed])
+        # 配置校验已通过：原子归一化，剔除空回复失败行与重复行，避免追加时重复 task_id。
+        _atomic_write_jsonl(out_path, [completed[t.id] for t in selected if t.id in completed])
     if completed:
         logger.info(f"续跑：跳过已完成的 {len(completed)} 条，待跑 {len(pending)} 条 -> {out_path}")
     semaphore = asyncio.Semaphore(concurrency)
