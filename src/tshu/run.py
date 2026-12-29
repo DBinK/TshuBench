@@ -186,7 +186,46 @@ def write_jsonl(path: Path, samples: list[Sample]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(s.model_dump(), ensure_ascii=False) for s in samples]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    logger.success(f"写出 {len(samples)} 条 -> {path}")
+
+KNOWN_EFFORT_TOKENS = frozenset({"minimal", "low", "medium", "high", "xhigh", "max", "none", "default", "默认"})
+
+
+def parse_model_spec(spec: str, default_effort: str = "") -> tuple[str, str]:
+    """拆分 ``model[:effort]``，返回 (模型标识, 思考档位)。
+
+    仅当最后一个冒号片段是已知 effort token 时才将其剥离为档位；否则整串都是模型标识，
+    档位回退到 ``default_effort``。这样 ``openrouter/x:free`` 的 ``:free`` 后缀、
+    ``openrouter/x:free:medium`` 中的 ``:free`` 都保留在模型标识中，只有末尾的
+    ``:medium`` 是档位。
+    """
+    head, sep, tail = spec.rpartition(":")
+    token = tail.strip().lower()
+    if sep and head and token in KNOWN_EFFORT_TOKENS:
+        return head, token
+    return spec, default_effort
+
+
+def load_completed_samples(path: str | Path) -> dict[str, Sample]:
+    """从已有 JSONL 读取可续跑的完成样本，键为 task_id。
+
+    「完成」的定义：``response`` 非空。空回复是调用失败样本（见 call_once 的失败回退），
+    不应被续跑跳过，故意排除在外以便重跑。同 task_id 出现多条时保留最新一条。
+    """
+    target = Path(path)
+    if not target.exists():
+        return {}
+    done: dict[str, Sample] = {}
+    for lineno, line in enumerate(target.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            sample = Sample.model_validate_json(line)
+        except Exception as exc:  # noqa: BLE001 - 容忍历史脏行，跳过续跑
+            logger.warning(f"{target}:{lineno} 无法解析，已跳过：{exc}")
+            continue
+        if sample.response.strip():
+            done[sample.task_id] = sample
+    return done
 
 
 def run_demo(tasks: dict[str, Task], prefix: str) -> None:
@@ -232,48 +271,88 @@ async def execute_live(
     suite_hash: str = "",
     sampled_at: str = "",
 ) -> None:
-    """并发采样指定模型并将结果写入 JSONL。"""
+    """并发采样指定模型并将结果写入 JSONL。
+
+    每条样本完成后立即追加并 flush 到输出文件（写操作用 asyncio 锁串行化，
+    并发时不交错），后台（非 TTY）运行时也能看到逐条完成日志；进度条随之失效时
+    日志仍在。启动时若输出文件已存在，读取已完成的任务（见 load_completed_samples，
+    且模型与档位须与本次一致）并跳过，只补跑未完成的，最终文件恰好包含本次选中的任务。
+    """
     api_key = os.environ.get(api_key_env, "")
     if not api_key:
         raise SystemExit(f"环境变量 {api_key_env} 为空")
-    semaphore = asyncio.Semaphore(concurrency)
+    out_path = Path(out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     selected = list(tasks.values())[:limit] if limit else list(tasks.values())
+    selected_ids = {t.id for t in selected}
+    resolved_effort = reasoning_effort or "默认"
+    existing = load_completed_samples(out_path)
+    completed = {
+        tid: s
+        for tid, s in existing.items()
+        if tid in selected_ids and s.model == model and (s.reasoning_effort or "默认") == resolved_effort
+    }
+    pending = [t for t in selected if t.id not in completed]
+    if out_path.exists():
+        # 归一化：剔除失败/重复/不在本次选中范围/异模型异档位的旧行，避免追加时重复 task_id。
+        write_jsonl(out_path, [completed[t.id] for t in selected if t.id in completed])
+    if completed:
+        logger.info(f"续跑：跳过已完成的 {len(completed)} 条，待跑 {len(pending)} 条 -> {out_path}")
+    semaphore = asyncio.Semaphore(concurrency)
+    write_lock = asyncio.Lock()
+    done_count = len(completed)
     resolved_date = sampled_at or datetime.now().strftime("%Y-%m-%d")
 
     disable_progress = (not sys.stderr.isatty()) or bool(os.environ.get("CI"))
-    with Progress(
-        SpinnerColumn(),
-        TextColumn("[bold cyan]{task.fields[model]}[/bold cyan]"),
-        BarColumn(),
-        MofNCompleteColumn(),
-        TimeElapsedColumn(),
-        TimeRemainingColumn(),
-        TextColumn("[dim]{task.fields[current_task]}[/dim]"),
-        disable=disable_progress,
-        transient=True,
-    ) as progress:
-        pbar = progress.add_task("eval", total=len(selected), model=model, current_task="准备中")
-        async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
-            async def worker(task: Task) -> Sample:
-                async with semaphore:
-                    progress.update(pbar, current_task=task.id)
-                    sample = await call_once(
-                        client,
-                        base_url,
-                        api_key,
-                        model,
-                        task,
-                        temperature,
-                        max_tokens,
-                        reasoning_effort,
-                        suite_hash=suite_hash,
-                        sampled_at=resolved_date,
-                    )
-                    progress.advance(pbar)
-                    return sample
+    fh = out_path.open("a", encoding="utf-8")
+    try:
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[bold cyan]{task.fields[model]}[/bold cyan]"),
+            BarColumn(),
+            MofNCompleteColumn(),
+            TimeElapsedColumn(),
+            TimeRemainingColumn(),
+            TextColumn("[dim]{task.fields[current_task]}[/dim]"),
+            disable=disable_progress,
+            transient=True,
+        ) as progress:
+            pbar = progress.add_task("eval", total=len(selected), model=model, current_task="准备中")
+            if completed:
+                progress.advance(pbar, len(completed))
+            async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
+                async def worker(task: Task) -> Sample:
+                    nonlocal done_count
+                    async with semaphore:
+                        progress.update(pbar, current_task=task.id)
+                        sample = await call_once(
+                            client,
+                            base_url,
+                            api_key,
+                            model,
+                            task,
+                            temperature,
+                            max_tokens,
+                            reasoning_effort,
+                            suite_hash=suite_hash,
+                            sampled_at=resolved_date,
+                        )
+                        line = json.dumps(sample.model_dump(), ensure_ascii=False)
+                        async with write_lock:
+                            fh.write(line + "\n")
+                            fh.flush()
+                        done_count += 1
+                        logger.info(
+                            f"完成 {sample.task_id} latency={sample.latency_ms:.0f}ms "
+                            f"chars={len(sample.response)} ({done_count}/{len(selected)})"
+                        )
+                        progress.advance(pbar)
+                        return sample
 
-            samples = await asyncio.gather(*(worker(t) for t in selected))
-    write_jsonl(Path(out), list(samples))
+                await asyncio.gather(*(worker(t) for t in pending))
+    finally:
+        fh.close()
+    logger.success(f"写出 {done_count} 条 -> {out_path}")
 
 
 def safe_name(model: str) -> str:
@@ -302,8 +381,7 @@ def execute_models(
     out_base = Path(out_dir)
     written: list[Path] = []
     for spec in models:
-        model, _, effort = spec.partition(":")
-        eff = effort or reasoning_effort
+        model, eff = parse_model_spec(spec, reasoning_effort)
         target = out_base / f"{safe_name(model)}.jsonl"
         logger.info(f"开始 {model}，思考档位 {eff or '默认'}")
         asyncio.run(
@@ -362,8 +440,7 @@ def main() -> None:
         suite_hash = _suite_hash(args.tasks)
         sampled_at = datetime.now().strftime("%Y-%m-%d")
         logger.info(f"载入 {len(tasks)} 道题 (hash={suite_hash})")
-        model, _, effort = args.model.partition(":")
-        eff = effort or args.reasoning_effort
+        model, eff = parse_model_spec(args.model, args.reasoning_effort)
         logger.info(f"开始 {model}，思考档位 {eff or '默认'}")
         asyncio.run(
             execute_live(
