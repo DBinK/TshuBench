@@ -136,3 +136,4 @@ class ModelReport(BaseModel):
     tier: str = ""
     reasoning_effort: str = ""
     route_note: str = ""
+    style_profile: dict[str, float] = Field(default_factory=dict)

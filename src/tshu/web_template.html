@@ -308,6 +308,654 @@ html.dark #leaderboard-table tbody tr.model-row:hover td.col-rank,
 html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
   background-color: #18181b;
 }
+
+/* ===== 视图切换 Tabs / 自定义权重 / ±σ 指纹 / 分页 / 聚类 ===== */
+.tshu-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid #e4e4e7;
+  background: #fafafa;
+  padding: 0 12px;
+}
+html.dark .tshu-tabs {
+  border-bottom-color: #27272a;
+  background: #0f0f12;
+}
+.tshu-tab-list {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.tshu-tab-list::-webkit-scrollbar {
+  display: none;
+}
+.tshu-tab-btn {
+  flex: none;
+  position: relative;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  color: #71717a;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+.tshu-tab-btn:hover {
+  color: #09090b;
+  background: #f4f4f5;
+}
+.tshu-tab-btn[aria-selected="true"] {
+  color: #059669;
+  background: #ffffff;
+}
+.tshu-tab-btn[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px 0;
+  border-block-end: 2px solid #059669;
+}
+html.dark .tshu-tab-btn {
+  color: #a1a1aa;
+}
+html.dark .tshu-tab-btn:hover {
+  color: #ffffff;
+  background: #18181b;
+}
+html.dark .tshu-tab-btn[aria-selected="true"] {
+  color: #34d399;
+  background: #09090b;
+}
+html.dark .tshu-tab-btn[aria-selected="true"]::after {
+  border-block-end-color: #34d399;
+}
+.tshu-tab-toggle {
+  margin: 6px 0;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #3f3f46;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+.tshu-tab-toggle:hover {
+  border-color: #059669;
+  color: #059669;
+}
+.tshu-tab-toggle.active {
+  border-color: #059669;
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+}
+html.dark .tshu-tab-toggle {
+  border-color: #3f3f46;
+  background: #09090b;
+  color: #d4d4d8;
+}
+html.dark .tshu-tab-toggle:hover {
+  border-color: #34d399;
+  color: #34d399;
+}
+html.dark .tshu-tab-toggle.active {
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+}
+
+.tshu-weight-panel {
+  border-bottom: 1px solid #e4e4e7;
+  background: #f4f4f5;
+  padding: 14px 16px;
+}
+html.dark .tshu-weight-panel {
+  border-bottom-color: #27272a;
+  background: #111114;
+}
+.tshu-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tshu-preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tshu-preset-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #3f3f46;
+  cursor: pointer;
+}
+.tshu-preset-btn:hover {
+  border-color: #71717a;
+}
+.tshu-preset-btn.active {
+  border-color: #059669;
+  background: #059669;
+  color: #ffffff;
+}
+html.dark .tshu-preset-btn {
+  border-color: #3f3f46;
+  background: #09090b;
+  color: #d4d4d8;
+}
+html.dark .tshu-preset-btn.active {
+  border-color: #34d399;
+  background: #059669;
+  color: #ffffff;
+}
+.tshu-weight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+.tshu-weight-item {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  padding: 10px 12px;
+}
+html.dark .tshu-weight-item {
+  background: #09090b;
+  border-color: #27272a;
+}
+.tshu-weight-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 6px;
+}
+.tshu-slider {
+  width: 100%;
+  accent-color: #059669;
+  cursor: pointer;
+}
+html.dark .tshu-slider {
+  accent-color: #34d399;
+}
+
+.tshu-fingerprint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.tshu-card-box {
+  background: #fafafa;
+  border: 1px solid #e4e4e7;
+  padding: 12px 14px;
+}
+html.dark .tshu-card-box {
+  background: #09090b;
+  border-color: #27272a;
+}
+.tshu-sigma-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tshu-sigma-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.tshu-sigma-label {
+  width: 72px;
+  flex-shrink: 0;
+  color: #52525b;
+}
+html.dark .tshu-sigma-label {
+  color: #d4d4d8;
+}
+.tshu-sigma-bar-wrap {
+  flex: 1;
+  height: 8px;
+  background: #e4e4e7;
+  position: relative;
+  overflow: hidden;
+}
+html.dark .tshu-sigma-bar-wrap {
+  background: #27272a;
+}
+.tshu-sigma-bar-pos {
+  height: 100%;
+  background: #dc2626;
+}
+html.dark .tshu-sigma-bar-pos {
+  background: #f87171;
+}
+.tshu-sigma-bar-neg {
+  height: 100%;
+  background: #059669;
+}
+html.dark .tshu-sigma-bar-neg {
+  background: #34d399;
+}
+.tshu-sigma-val {
+  width: 52px;
+  text-align: right;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+.tshu-sigma-pos { color: #dc2626; }
+html.dark .tshu-sigma-pos { color: #f87171; }
+.tshu-sigma-neg { color: #059669; }
+html.dark .tshu-sigma-neg { color: #34d399; }
+
+.tshu-style-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.tshu-style-mini {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  padding: 6px 8px;
+}
+html.dark .tshu-style-mini {
+  background: #121215;
+  border-color: #27272a;
+}
+.tshu-style-mini-k {
+  font-size: 11px;
+  color: #71717a;
+}
+html.dark .tshu-style-mini-k {
+  color: #a1a1aa;
+}
+.tshu-style-mini-v {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.tshu-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid #e4e4e7;
+  background: #fafafa;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #52525b;
+}
+html.dark .tshu-pager {
+  border-top-color: #27272a;
+  background: #0f0f12;
+  color: #a1a1aa;
+}
+.tshu-pager-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tshu-pager-btn {
+  padding: 5px 10px;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #3f3f46;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.tshu-pager-btn:hover:not(:disabled) {
+  border-color: #059669;
+  color: #059669;
+}
+.tshu-pager-btn.active {
+  border-color: #059669;
+  background: #059669;
+  color: #ffffff;
+  font-weight: 700;
+}
+.tshu-pager-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+html.dark .tshu-pager-btn {
+  border-color: #3f3f46;
+  background: #09090b;
+  color: #d4d4d8;
+}
+html.dark .tshu-pager-btn:hover:not(:disabled) {
+  border-color: #34d399;
+  color: #34d399;
+}
+html.dark .tshu-pager-btn.active {
+  border-color: #34d399;
+  background: #059669;
+  color: #ffffff;
+}
+
+#style-table {
+  width: 100%;
+  min-width: 1080px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#style-table th,
+#style-table td {
+  border-bottom: 1px solid #e4e4e7;
+  padding: 10px 10px;
+  font-size: 12px;
+}
+#style-table th:has(> button) {
+  padding: 0;
+}
+.style-sort-btn {
+  width: 100%;
+  height: 100%;
+  min-block-size: var(--target-size);
+  padding: 10px 10px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}
+.style-sort-btn.left {
+  justify-content: flex-start;
+}
+.style-sort-btn:hover {
+  color: #09090b;
+}
+html.dark .style-sort-btn:hover {
+  color: #ffffff;
+}
+#style-table th.style-sticky-col,
+#style-table td.style-sticky-col {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: #ffffff;
+  border-right: 1px solid #e4e4e7;
+}
+#style-table thead th.style-sticky-col {
+  z-index: 2;
+  background: #f4f4f5;
+}
+html.dark #style-table th.style-sticky-col,
+html.dark #style-table td.style-sticky-col {
+  background: #09090b;
+  border-right-color: #27272a;
+}
+html.dark #style-table thead th.style-sticky-col {
+  background: #121215;
+}
+html.dark #style-table th,
+html.dark #style-table td {
+  border-bottom-color: #27272a;
+}
+#style-table th {
+  background: #f4f4f5;
+  color: #52525b;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  white-space: nowrap;
+}
+html.dark #style-table th {
+  background: #121215;
+  color: #d4d4d8;
+}
+#style-table tbody tr:hover td {
+  background: #f4f4f5;
+}
+#style-table tbody tr:hover td.style-sticky-col {
+  background: #f4f4f5;
+}
+html.dark #style-table tbody tr:hover td {
+  background: #18181b;
+}
+html.dark #style-table tbody tr:hover td.style-sticky-col {
+  background: #18181b;
+}
+
+.tshu-cluster-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px 16px 16px;
+}
+@media (max-width: 1180px) {
+  .tshu-cluster-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .tshu-cluster-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.tshu-cluster-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e4e4e7;
+  background: #fafafa;
+  padding: 12px;
+  min-width: 0;
+}
+html.dark .tshu-cluster-card {
+  border-color: #27272a;
+  background: #0f0f12;
+}
+.tshu-cluster-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 13px;
+  color: #09090b;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+html.dark .tshu-cluster-title {
+  color: #f4f4f5;
+}
+.tshu-cluster-meta {
+  font-size: 11px;
+  color: #71717a;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+html.dark .tshu-cluster-meta {
+  color: #a1a1aa;
+}
+.tshu-cluster-members {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.tshu-member-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 4px 7px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #27272a;
+  cursor: pointer;
+}
+.tshu-member-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.tshu-member-chip:hover {
+  border-color: #059669;
+  color: #059669;
+}
+html.dark .tshu-member-chip {
+  border-color: #3f3f46;
+  background: #09090b;
+  color: #e4e4e7;
+}
+html.dark .tshu-member-chip:hover {
+  border-color: #34d399;
+  color: #34d399;
+}
+.tshu-badge-custom {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid #d97706;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+}
+html.dark .tshu-badge-custom {
+  border-color: #fbbf24;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.tshu-scatter-wrap {
+  padding: 16px;
+  border-bottom: 1px solid #e4e4e7;
+  background: #fafafa;
+}
+html.dark .tshu-scatter-wrap {
+  border-bottom-color: #27272a;
+  background: #0c0c0f;
+}
+.tshu-scatter-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.tshu-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #3f3f46;
+}
+html.dark .tshu-legend-item {
+  color: #d4d4d8;
+}
+.tshu-legend-dot {
+  width: 10px;
+  height: 10px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.tshu-scatter-svg-box {
+  position: relative;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+}
+html.dark .tshu-scatter-svg-box {
+  background: #09090b;
+  border-color: #27272a;
+}
+.tshu-scatter-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 440px;
+}
+.tshu-scatter-grid {
+  stroke: #e4e4e7;
+  stroke-dasharray: 3 3;
+}
+html.dark .tshu-scatter-grid {
+  stroke: #27272a;
+}
+.tshu-scatter-axis {
+  stroke: #a1a1aa;
+  stroke-width: 1;
+}
+html.dark .tshu-scatter-axis {
+  stroke: #52525b;
+}
+.tshu-scatter-label {
+  fill: #71717a;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+}
+html.dark .tshu-scatter-label {
+  fill: #a1a1aa;
+}
+.tshu-scatter-pt-label {
+  fill: #27272a;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  pointer-events: none;
+}
+html.dark .tshu-scatter-pt-label {
+  fill: #e4e4e7;
+}
+.tshu-scatter-dot {
+  cursor: pointer;
+  transition: r 0.12s ease, opacity 0.12s ease;
+}
+.tshu-scatter-tooltip {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  max-width: 260px;
+  padding: 10px 12px;
+  border: 1px solid #d4d4d8;
+  background: rgba(255, 255, 255, 0.96);
+  color: #18181b;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+html.dark .tshu-scatter-tooltip {
+  border-color: #3f3f46;
+  background: rgba(9, 9, 11, 0.94);
+  color: #f4f4f5;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
 </style>
 <!-- Cloudflare Web Analytics（DNS-only 站点手动接入） -->
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9dedcb56d1f0424e81e0f2d56f6b98c9"}'></script>
@@ -380,16 +1028,51 @@ html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
 
     <!-- Leaderboard Container -->
     <div class="border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+      <!-- View Tabs -->
+      <div class="tshu-tabs">
+        <div class="tshu-tab-list" role="tablist" aria-label="视图切换" @keydown="onTabKeydown($event)">
+          <button type="button" id="tab-main" role="tab" :aria-selected="viewTab === 'main'" :tabindex="viewTab === 'main' ? 0 : -1" @click="viewTab = 'main'" class="tshu-tab-btn touch-target">主榜</button>
+          <button type="button" id="tab-style" role="tab" :aria-selected="viewTab === 'style'" :tabindex="viewTab === 'style' ? 0 : -1" @click="viewTab = 'style'" class="tshu-tab-btn touch-target">沟通特征</button>
+          <button type="button" id="tab-cluster" role="tab" :aria-selected="viewTab === 'cluster'" :tabindex="viewTab === 'cluster' ? 0 : -1" @click="viewTab = 'cluster'" class="tshu-tab-btn touch-target">风格聚类</button>
+        </div>
+        <button v-if="viewTab === 'main'" type="button" @click="showWeights = !showWeights" :aria-expanded="showWeights" :class="{ active: showWeights || isCustomWeights }" class="tshu-tab-toggle touch-target">
+          ⚙ 自定义权重<span v-if="isCustomWeights">（已调整）</span>
+        </button>
+      </div>
+
+      <!-- Collapsible Custom Weights Panel -->
+      <div v-if="viewTab === 'main' && showWeights" class="tshu-weight-panel">
+        <div class="tshu-preset-row">
+          <div class="tshu-preset-group" role="group" aria-label="权重预设">
+            <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400 mr-1">预设：</span>
+            <button type="button" v-for="p in weightPresets" :key="p.id" @click="applyWeightPreset(p)" :aria-pressed="activePreset === p.id" :class="{ active: activePreset === p.id }" class="tshu-preset-btn touch-target">{{ p.label }}</button>
+          </div>
+          <div class="tshu-preset-group">
+            <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400">当前权重已自动归一化至 100%</span>
+            <button type="button" @click="resetWeights" class="tshu-preset-btn touch-target">恢复默认</button>
+          </div>
+        </div>
+        <div class="tshu-weight-grid">
+          <div v-for="k in metricKeys" :key="k" class="tshu-weight-item">
+            <div class="tshu-weight-head">
+              <label :for="'weight-' + k" class="font-bold text-zinc-700 dark:text-zinc-200">{{ metricLabels[k][0] }} <span class="text-zinc-500 dark:text-zinc-400 font-normal">{{ k.toUpperCase() }}</span></label>
+              <output :for="'weight-' + k" class="font-bold text-emerald-600 dark:text-emerald-400">{{ Math.round(normWeights[k] * 100) }}%</output>
+            </div>
+            <input :id="'weight-' + k" type="range" min="0" max="40" step="2" v-model.number="weights[k]" @input="onWeightChange" class="tshu-slider" />
+          </div>
+        </div>
+      </div>
+
       <!-- Controls / Filters Docked Directly Atop Table -->
-      <div class="border-b border-zinc-200 dark:border-zinc-800 flex flex-col xl:flex-row items-stretch justify-between text-sm font-mono">
+      <div v-show="viewTab !== 'cluster'" class="border-b border-zinc-200 dark:border-zinc-800 flex flex-col xl:flex-row items-stretch justify-between text-sm font-mono">
         <div class="flex-1 min-w-0">
-          <input type="text" id="search-input" aria-label="搜索模型名称、厂商或底层代号" placeholder="🔍 搜索模型名称、厂商、底层代号..." @input="search = $event.target.value.trim()" class="touch-target w-full bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-500 px-4 py-3 text-sm font-sans border-b xl:border-b-0 xl:border-r border-zinc-200 dark:border-zinc-800 focus:bg-zinc-100 dark:focus:bg-zinc-900 transition-colors" />
+          <input type="text" id="search-input" aria-label="搜索模型名称、厂商或底层代号" placeholder="🔍 搜索模型名称、厂商、底层代号..." @input="search = $event.target.value.trim(); page = 1" class="touch-target w-full bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-500 px-4 py-3 text-sm font-sans border-b xl:border-b-0 xl:border-r border-zinc-200 dark:border-zinc-800 focus:bg-zinc-100 dark:focus:bg-zinc-900 transition-colors" />
         </div>
 
         <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center">
           <!-- Tier Filter -->
-          <div class="flex flex-wrap items-center border-b sm:border-b-0 sm:border-r border-zinc-200 dark:border-zinc-800 divide-x divide-zinc-200 dark:divide-zinc-800" id="tier-group" role="group" aria-label="按梯队筛选">
-            <button type="button" v-for="t in tierOptions" :key="t.value" @click="tier = t.value"
+          <div v-show="viewTab === 'main'" class="flex flex-wrap items-center border-b sm:border-b-0 sm:border-r border-zinc-200 dark:border-zinc-800 divide-x divide-zinc-200 dark:divide-zinc-800" id="tier-group" role="group" aria-label="按梯队筛选">
+            <button type="button" v-for="t in tierOptions" :key="t.value" @click="tier = t.value; page = 1"
               :aria-pressed="tier === t.value"
               :class="{ active: tier === t.value }"
               class="filter-btn touch-target px-3 sm:px-4 py-2.5 sm:py-3.5 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 transition-colors">{{ t.label }}</button>
@@ -397,7 +1080,7 @@ html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
 
           <!-- Provider Filter -->
           <div class="flex flex-wrap items-center divide-x divide-zinc-200 dark:divide-zinc-800" id="provider-group" role="group" aria-label="按厂商筛选">
-            <button type="button" v-for="p in providerOptions" :key="p.value" @click="provider = p.value"
+            <button type="button" v-for="p in providerOptions" :key="p.value" @click="provider = p.value; page = 1"
               :aria-pressed="provider === p.value"
               :class="{ active: provider === p.value }"
               class="filter-btn touch-target px-3 sm:px-4 py-2.5 sm:py-3.5 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 transition-colors">{{ p.label }}</button>
@@ -406,11 +1089,13 @@ html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
       </div>
 
       <!-- Mobile Table Scroll Hint (< md) -->
-      <div class="md:hidden border-b border-zinc-200 dark:border-zinc-800 px-3 py-2 bg-zinc-100/60 dark:bg-zinc-900/40 text-[11px] font-mono text-zinc-500 dark:text-zinc-400 flex items-center justify-between">
+      <div v-show="viewTab === 'main'" class="md:hidden border-b border-zinc-200 dark:border-zinc-800 px-3 py-2 bg-zinc-100/60 dark:bg-zinc-900/40 text-[11px] font-mono text-zinc-500 dark:text-zinc-400 flex items-center justify-between">
         <span>← 左右滑动对比六维指标 · 点击表头排序</span>
         <span class="text-emerald-600 dark:text-emerald-400">点击模型展开</span>
       </div>
 
+      <!-- Main Leaderboard Tab -->
+      <div role="tabpanel" aria-labelledby="tab-main" v-show="viewTab === 'main'">
       <!-- Unified Responsive Leaderboard Table -->
       <div id="leaderboard-scroll" tabindex="0" role="region" aria-labelledby="leaderboard-caption" class="block overflow-x-auto">
         <table class="w-full text-left" id="leaderboard-table">
@@ -445,7 +1130,7 @@ html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
               <th scope="col" :aria-sort="ariaSort('tshu_score')" :class="{ 'sort-active': sortKey === 'tshu_score' }" class="p-0 text-center group border-b border-l border-zinc-200 dark:border-zinc-800">
                 <button type="button" @click="sortBy('tshu_score', '天书指数')" class="sort-btn w-full h-full py-3 md:py-3.5 px-2 md:px-3 inline-flex flex-col items-center justify-center cursor-pointer hover:text-zinc-950 dark:hover:text-white">
                   <span class="flex items-center gap-1">
-                    <span class="font-bold text-xs md:text-sm text-zinc-900 dark:text-zinc-100 group-hover:text-zinc-950 dark:group-hover:text-white whitespace-nowrap">天书指数</span>
+                    <span class="font-bold text-xs md:text-sm text-zinc-900 dark:text-zinc-100 group-hover:text-zinc-950 dark:group-hover:text-white whitespace-nowrap">{{ isCustomWeights ? '自定义分' : '天书指数' }}</span>
                     <span class="sort-ind text-zinc-500 dark:text-zinc-400 text-xs" aria-hidden="true">{{ sortInd('tshu_score') }}</span>
                   </span>
                   <span class="text-[10px] md:text-[11px] text-emerald-600 dark:text-emerald-400 font-mono font-normal mt-0.5">越低越好</span>
@@ -520,9 +1205,9 @@ html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
             </tr>
           </thead>
           <tbody id="leaderboard-body">
-            <template v-for="item in rows" :key="item.model">
+            <template v-for="item in pagedRows" :key="item.model">
               <tr :class="{ 'row-active': expanded.includes(item.model) }" class="model-row hover:bg-zinc-100/70 dark:hover:bg-zinc-900/70 transition-colors cursor-pointer" @click="onRowClick($event, item)">
-                <td class="col-rank px-1.5 md:px-3 py-3 md:py-3.5 text-center font-mono text-xs md:text-sm font-semibold text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">{{ medal(item.rank) }}{{ item.rank }}</td>
+                <td class="col-rank px-1.5 md:px-3 py-3 md:py-3.5 text-center font-mono text-xs md:text-sm font-semibold text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">{{ medal(item.display_rank) }}{{ item.display_rank }}</td>
                 <td class="col-model px-2.5 md:px-4 py-3 md:py-3.5 overflow-hidden border-b border-zinc-200 dark:border-zinc-800">
                   <div class="flex items-center gap-1.5 md:gap-2">
                     <button type="button" :data-expand-model="item.model" :aria-expanded="expanded.includes(item.model)" @click.stop="toggleExpand(item)" class="expand-btn touch-target text-left font-bold text-xs sm:text-sm md:text-[15px] text-zinc-900 dark:text-zinc-100 hover:text-emerald-600 dark:hover:text-emerald-400 tracking-tight font-sans truncate cursor-pointer">
@@ -533,7 +1218,8 @@ html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
                   <div class="text-[11px] md:text-xs font-mono text-zinc-500 dark:text-zinc-400 mt-0.5 md:mt-1 truncate"><span class="md:hidden text-zinc-600 dark:text-zinc-300 mr-1">{{ item.provider }}</span><code class="hidden md:inline">{{ item.model }}</code><span v-if="item.route_note" class="text-xs text-zinc-500 dark:text-zinc-400 font-mono"> ({{ item.route_note }})</span></div>
                 </td>
                 <td class="px-2 md:px-3 py-3 md:py-3.5 text-center border-b border-l border-zinc-200 dark:border-zinc-800">
-                  <span class="font-mono text-base md:text-lg font-bold text-zinc-950 dark:text-zinc-50" :title="'95% 置信区间: [' + item.ci_lower.toFixed(1) + ', ' + item.ci_upper.toFixed(1) + ']'">{{ item.tshu_score.toFixed(2) }}</span>
+                  <span class="font-mono text-base md:text-lg font-bold text-zinc-950 dark:text-zinc-50" :title="isCustomWeights ? ('原 V3 指数: ' + item.tshu_score.toFixed(2)) : ('95% 置信区间: [' + item.ci_lower.toFixed(1) + ', ' + item.ci_upper.toFixed(1) + ']')">{{ item.display_score.toFixed(2) }}</span>
+                  <div v-if="isCustomWeights" class="text-[10px] font-mono text-zinc-500 dark:text-zinc-400">原 {{ item.tshu_score.toFixed(2) }}</div>
                 </td>
                 <td class="px-2 md:px-3 py-3 md:py-3.5 text-center font-mono text-xs md:text-sm text-zinc-600 dark:text-zinc-300 effort border-b border-zinc-200 dark:border-zinc-800">{{ item.effort }}</td>
                 <td class="px-2 md:px-3 py-3 md:py-3.5 text-center border-b border-zinc-200 dark:border-zinc-800"><span class="tier-tag text-[11px] md:text-xs font-mono font-semibold px-1.5 md:px-2 py-0.5 border whitespace-nowrap" :class="item.tier_cls">{{ item.tier }}</span></td>
@@ -555,6 +1241,31 @@ html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
                           <div class="text-xs font-mono text-zinc-600 dark:text-zinc-300 font-bold">{{ pair[0] }}</div>
                           <div class="font-mono text-lg sm:text-xl font-bold text-zinc-950 dark:text-zinc-50 my-1">{{ metricVal(item, k) }}</div>
                           <div class="text-xs text-zinc-500 dark:text-zinc-400 leading-normal font-sans">{{ pair[1] }}</div>
+                        </div>
+                      </div>
+                      <!-- ±σ Model Fingerprint & Neutral Style Summary -->
+                      <div class="tshu-fingerprint-grid">
+                        <div class="tshu-card-box">
+                          <div class="font-mono text-xs text-zinc-600 dark:text-zinc-300 font-bold">// 模型病灶指纹（相对全体均值 ±σ）</div>
+                          <div class="tshu-sigma-list">
+                            <div v-for="fp in modelFingerprint(item)" :key="fp.key" class="tshu-sigma-row">
+                              <span class="tshu-sigma-label">{{ fp.label }}</span>
+                              <div class="tshu-sigma-bar-wrap">
+                                <div :class="fp.z >= 0 ? 'tshu-sigma-bar-pos' : 'tshu-sigma-bar-neg'" :style="{ width: Math.min(100, Math.abs(fp.z) * 38) + '%' }"></div>
+                              </div>
+                              <span :class="fp.z >= 0 ? 'tshu-sigma-pos' : 'tshu-sigma-neg'" class="tshu-sigma-val">{{ fp.z >= 0 ? '+' : '' }}{{ fp.z.toFixed(2) }}σ</span>
+                            </div>
+                          </div>
+                          <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-2">红色高于均值（病灶更明显），绿色低于均值（表达更克制）。</div>
+                        </div>
+                        <div v-if="activeStyle(item)" class="tshu-card-box">
+                          <div class="font-mono text-xs text-zinc-600 dark:text-zinc-300 font-bold">// 沟通特征（不计入总分）</div>
+                          <div class="tshu-style-mini-grid">
+                            <div v-for="sf in styleSummaryFields" :key="sf.key" class="tshu-style-mini">
+                              <div class="tshu-style-mini-k">{{ sf.label }}</div>
+                              <div class="tshu-style-mini-v">{{ formatStyleVal(activeStyle(item)[sf.key], sf.suffix) }}</div>
+                            </div>
+                          </div>
                         </div>
                       </div>
                       <div v-if="item.effort_variants && item.effort_variants.length > 1" class="mt-4 border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-3 sm:p-4">
@@ -595,6 +1306,112 @@ html.dark #leaderboard-table tbody tr.model-row:hover td.col-model {
           </tbody>
         </table>
       </div>
+      <!-- Pagination Bar -->
+      <div v-if="rows.length > 0" class="tshu-pager">
+        <div>显示第 {{ pageStart }}–{{ pageEnd }} 款，共 {{ rows.length }} 款模型<span v-if="isCustomWeights" class="tshu-badge-custom">自定义权重排序中</span></div>
+        <div class="tshu-pager-group" role="group" aria-label="每页显示数量与翻页">
+          <span class="mr-1">每页：</span>
+          <button type="button" v-for="sz in pageSizeOptions" :key="sz.value" @click="setPageSize(sz.value)" :aria-pressed="pageSize === sz.value" :class="{ active: pageSize === sz.value }" class="tshu-pager-btn touch-target">{{ sz.label }}</button>
+          <span class="mx-2">|</span>
+          <button type="button" :disabled="page <= 1" @click="page = page - 1" class="tshu-pager-btn touch-target">上一页</button>
+          <span class="px-2">{{ page }} / {{ totalPages }}</span>
+          <button type="button" :disabled="page >= totalPages" @click="page = page + 1" class="tshu-pager-btn touch-target">下一页</button>
+        </div>
+      </div>
+      </div>
+
+      <!-- Communication Characteristics Tab -->
+      <div role="tabpanel" aria-labelledby="tab-style" v-show="viewTab === 'style'">
+        <div class="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-900/40 text-xs font-sans text-zinc-600 dark:text-zinc-300">
+          以下指标直接从每条正文提取，<strong>不计入天书指数</strong>，仅描述各模型的默认写作习惯。单元格底色按全体模型的百分位着色（越深表示该指标越偏高，点击表头排序）。
+        </div>
+        <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="style-table-caption">
+          <table id="style-table">
+            <caption id="style-table-caption" class="visually-hidden">各模型沟通特征均值对比表</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="style-sticky-col text-left" style="min-width: 210px;" :aria-sort="styleAriaSort('name')">
+                  <button type="button" class="style-sort-btn left" aria-description="Sortable" @click="sortStyleBy('name')">模型 <span aria-hidden="true">{{ styleSortInd('name') }}</span></button>
+                </th>
+                <th scope="col" v-for="col in styleColumns" :key="col.key" class="text-right" :aria-sort="styleAriaSort(col.key)">
+                  <button type="button" class="style-sort-btn" aria-description="Sortable" @click="sortStyleBy(col.key)">{{ col.label }} <span aria-hidden="true">{{ styleSortInd(col.key) }}</span></button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in styleRows" :key="item.model">
+                <td class="style-sticky-col">
+                  <div class="font-bold text-zinc-900 dark:text-zinc-100">{{ item.name }}</div>
+                  <div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">{{ item.provider }} · {{ item.effort }}</div>
+                </td>
+                <td v-for="col in styleColumns" :key="col.key" class="text-right font-mono" :style="styleHeatBg(col.key, (item.style_profile || {})[col.key])" :title="col.label + ' 百分位：P' + stylePct(col.key, (item.style_profile || {})[col.key])">{{ formatStyleVal((item.style_profile || {})[col.key], col.suffix) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Style Clusters Tab -->
+      <div role="tabpanel" aria-labelledby="tab-cluster" v-show="viewTab === 'cluster'">
+        <div class="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-900/40 text-xs font-sans text-zinc-600 dark:text-zinc-300">
+          将 6 个病灶维度的 z 分数通过 PCA 投影到二维平面，并采用 <strong>Ward 最小方差层次聚类</strong> 分为 5 个更均衡的阵营。虚线框标出各簇大致范围；悬停查看明细，点击任意点或下方模型可跳回主榜展开。
+        </div>
+        <div class="tshu-scatter-wrap">
+          <div class="tshu-scatter-legend" role="group" aria-label="按风格簇筛选高亮">
+            <button type="button" v-for="c in styleClusters" :key="c.id" class="tshu-legend-item touch-target" style="background:transparent;border:0;padding:0;cursor:pointer;" :aria-pressed="activeClusterId === c.id" :style="{ opacity: activeClusterId === null || activeClusterId === c.id ? 1 : 0.35 }" @click="activeClusterId = activeClusterId === c.id ? null : c.id">
+              <span class="tshu-legend-dot" :style="{ backgroundColor: c.color }"></span>
+              <span>{{ c.title }}（{{ c.members.length }}）</span>
+            </button>
+          </div>
+          <div class="tshu-scatter-svg-box">
+            <svg viewBox="0 0 860 400" class="tshu-scatter-svg" role="img" aria-label="模型文风 PCA 聚类散点图">
+              <!-- grid -->
+              <line x1="56" y1="36" x2="836" y2="36" class="tshu-scatter-grid" />
+              <line x1="56" y1="122" x2="836" y2="122" class="tshu-scatter-grid" />
+              <line x1="56" y1="208" x2="836" y2="208" class="tshu-scatter-grid" />
+              <line x1="56" y1="294" x2="836" y2="294" class="tshu-scatter-grid" />
+              <line x1="56" y1="358" x2="836" y2="358" class="tshu-scatter-axis" />
+              <line x1="56" y1="36" x2="56" y2="358" class="tshu-scatter-axis" />
+              <!-- cluster hulls -->
+              <g v-for="h in clusterPlot.hulls" :key="h.id" :style="{ opacity: activeClusterId === null || activeClusterId === h.id ? 1 : 0.12 }">
+                <path v-if="h.path" :d="h.path" :fill="h.color" fill-opacity="0.11" :stroke="h.color" stroke-width="1.6" stroke-dasharray="5 4" stroke-linejoin="round" />
+                <circle v-else :cx="h.cx" :cy="h.cy" r="18" :fill="h.color" fill-opacity="0.12" :stroke="h.color" stroke-width="1.5" stroke-dasharray="4 3" />
+              </g>
+              <!-- axis labels -->
+              <text x="446" y="388" text-anchor="middle" class="tshu-scatter-label">{{ clusterPlot.xLabel }}</text>
+              <text x="18" y="197" text-anchor="middle" transform="rotate(-90 18 197)" class="tshu-scatter-label">{{ clusterPlot.yLabel }}</text>
+              <!-- points -->
+              <g v-for="pt in clusterPlot.points" :key="pt.model" :style="{ opacity: activeClusterId === null || activeClusterId === pt.clusterId ? 1 : 0.18 }">
+                <circle :cx="pt.cx" :cy="pt.cy" r="10" fill="transparent" role="button" tabindex="0" :aria-label="pt.name + '，' + pt.clusterTitle + '，天书指数 ' + pt.score.toFixed(2)" class="tshu-scatter-dot" @mouseenter="hoveredClusterPt = pt" @mouseleave="hoveredClusterPt = null" @focus="hoveredClusterPt = pt" @blur="hoveredClusterPt = null" @click="jumpToModel(pt.raw)" @keydown.enter.prevent="jumpToModel(pt.raw)" @keydown.space.prevent="jumpToModel(pt.raw)" />
+                <circle :cx="pt.cx" :cy="pt.cy" :r="hoveredClusterPt && hoveredClusterPt.model === pt.model ? 8.5 : 5.8" :fill="pt.color" fill-opacity="0.92" stroke="#ffffff" stroke-width="1.2" style="pointer-events:none;" />
+                <text v-if="pt.showLabel || (hoveredClusterPt && hoveredClusterPt.model === pt.model)" :x="pt.lx" :y="pt.cy + 3.5" :text-anchor="pt.anchor" class="tshu-scatter-pt-label">{{ pt.shortName }}</text>
+              </g>
+            </svg>
+            <div v-if="hoveredClusterPt" class="tshu-scatter-tooltip">
+              <div class="font-bold">{{ hoveredClusterPt.name }}</div>
+              <div class="text-[11px] opacity-75 mt-0.5">{{ hoveredClusterPt.provider }} · {{ hoveredClusterPt.clusterTitle }}</div>
+              <div class="mt-1.5">天书指数：<strong>{{ hoveredClusterPt.score.toFixed(2) }}</strong></div>
+              <div class="text-[11px] opacity-85 mt-0.5">{{ hoveredClusterPt.topTrait }}</div>
+              <div class="text-[10px] opacity-60 mt-1">点击或按回车跳转主榜</div>
+            </div>
+          </div>
+        </div>
+        <div class="tshu-cluster-grid">
+          <div v-for="c in styleClusters" :key="c.id" class="tshu-cluster-card" :style="{ borderTopColor: c.color, borderTopWidth: '3px', opacity: activeClusterId === null || activeClusterId === c.id ? 1 : 0.45 }">
+            <div class="tshu-cluster-title">
+              <span>{{ c.title }}</span>
+              <span class="text-xs font-normal text-zinc-500 dark:text-zinc-400 shrink-0">{{ c.members.length }} 款</span>
+            </div>
+            <div class="tshu-cluster-meta">均分 <strong>{{ c.avgScore.toFixed(2) }}</strong> · {{ c.summary }}</div>
+            <div class="tshu-cluster-members">
+              <button type="button" v-for="m in c.members" :key="m.model" @click="jumpToModel(m)" class="tshu-member-chip touch-target" :title="m.model + ' · ' + m.tshu_score.toFixed(2)">
+                <span class="tshu-member-chip-name">{{ m.name }}</span>
+                <span class="text-zinc-500 dark:text-zinc-400 shrink-0">{{ m.tshu_score.toFixed(1) }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Contribute via AI Agent -->
@@ -629,6 +1446,243 @@ document.addEventListener('DOMContentLoaded', function () {
   var majorProviders = new Set(['Google', 'Anthropic', 'OpenAI']);
   var darkMedia = window.matchMedia('(prefers-color-scheme: dark)');
 
+  var DEFAULT_WEIGHTS = { cci: 24, fmt: 16, enu: 20, tic: 16, cvd: 12, hed: 12 };
+  var METRIC_KEYS = ['cci', 'fmt', 'enu', 'tic', 'cvd', 'hed'];
+
+  // 预先计算全体模型六维均值与标准差（用于 ±σ 模型指纹与层次聚类）
+  var metricStats = {};
+  METRIC_KEYS.forEach(function (k) {
+    var vals = rawData.map(function (m) { return Number(m.metrics[k] || 0); });
+    var mean = vals.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, vals.length);
+    var variance = vals.reduce(function (a, v) { return a + (v - mean) * (v - mean); }, 0) / Math.max(1, vals.length);
+    metricStats[k] = { mean: mean, std: Math.sqrt(variance) || 1 };
+  });
+
+  function zVector(m) {
+    return METRIC_KEYS.map(function (k) {
+      return ((m.metrics[k] || 0) - metricStats[k].mean) / metricStats[k].std;
+    });
+  }
+
+  function euclid(a, b) {
+    var s = 0;
+    for (var i = 0; i < a.length; i++) {
+      var d = a[i] - b[i];
+      s += d * d;
+    }
+    return Math.sqrt(s);
+  }
+
+  var CLUSTER_COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6'];
+
+  function pca2D(vecs) {
+    var n = vecs.length;
+    if (!n) return { coords: [], var1: 0, var2: 0, pc1: [], pc2: [] };
+    var d = vecs[0].length;
+    // 协方差矩阵 (d x d)
+    var cov = [];
+    for (var i = 0; i < d; i++) {
+      cov.push(new Array(d).fill(0));
+    }
+    for (var r = 0; r < n; r++) {
+      for (var i = 0; i < d; i++) {
+        for (var j = 0; j < d; j++) {
+          cov[i][j] += vecs[r][i] * vecs[r][j];
+        }
+      }
+    }
+    var totalVar = 0;
+    for (var i = 0; i < d; i++) {
+      for (var j = 0; j < d; j++) cov[i][j] /= Math.max(1, n);
+      totalVar += cov[i][i];
+    }
+    function powerIter(mat) {
+      var v = new Array(d).fill(1 / Math.sqrt(d));
+      for (var it = 0; it < 60; it++) {
+        var nv = new Array(d).fill(0);
+        for (var i = 0; i < d; i++) {
+          for (var j = 0; j < d; j++) nv[i] += mat[i][j] * v[j];
+        }
+        var norm = Math.sqrt(nv.reduce(function (s, x) { return s + x * x; }, 0)) || 1;
+        v = nv.map(function (x) { return x / norm; });
+      }
+      var eig = 0;
+      for (var i = 0; i < d; i++) {
+        var mv = 0;
+        for (var j = 0; j < d; j++) mv += mat[i][j] * v[j];
+        eig += v[i] * mv;
+      }
+      return { vec: v, val: Math.max(0, eig) };
+    }
+    var p1 = powerIter(cov);
+    var cov2 = cov.map(function (row, i) {
+      return row.map(function (val, j) { return val - p1.val * p1.vec[i] * p1.vec[j]; });
+    });
+    var p2 = powerIter(cov2);
+    var coords = vecs.map(function (vec) {
+      var x = 0, y = 0;
+      for (var i = 0; i < d; i++) {
+        x += vec[i] * p1.vec[i];
+        y += vec[i] * p2.vec[i];
+      }
+      return [x, y];
+    });
+    var denom = totalVar || 1;
+    return {
+      coords: coords,
+      var1: Math.round((p1.val / denom) * 100),
+      var2: Math.round((p2.val / denom) * 100),
+      pc1: p1.vec,
+      pc2: p2.vec
+    };
+  }
+
+  function dominantAxisLabel(pcVec, labelMap, fallback) {
+    var pairs = METRIC_KEYS.map(function (k, i) {
+      return { key: k, w: pcVec[i] || 0 };
+    }).sort(function (a, b) { return Math.abs(b.w) - Math.abs(a.w); });
+    var top = pairs.slice(0, 2).map(function (p) { return labelMap[p.key][0]; });
+    return top.length ? (fallback + '（主导：' + top.join(' / ') + '）') : fallback;
+  }
+
+  // 预计算沟通特征分位表（用于热力底色）
+  var styleKeys = ['avg_chars', 'avg_sentences', 'avg_sent_len', 'avg_paragraphs', 'avg_headings', 'avg_table_rows', 'avg_code_blocks', 'avg_list_items', 'bold_per_1k', 'em_dash_per_1k', 'emoji_per_1k', 'question_end_pct'];
+  var styleSorted = {};
+  styleKeys.forEach(function (k) {
+    styleSorted[k] = rawData.map(function (m) { return Number((m.style_profile || {})[k] || 0); }).sort(function (a, b) { return a - b; });
+  });
+
+  function vecMean(vecs) {
+    var d = vecs[0].length;
+    var out = new Array(d).fill(0);
+    for (var i = 0; i < vecs.length; i++) {
+      for (var j = 0; j < d; j++) out[j] += vecs[i][j];
+    }
+    return out.map(function (v) { return v / Math.max(1, vecs.length); });
+  }
+
+  function wardDistSq(c1, c2) {
+    var m1 = vecMean(c1.vecs);
+    var m2 = vecMean(c2.vecs);
+    var sq = 0;
+    for (var i = 0; i < m1.length; i++) {
+      var diff = m1[i] - m2[i];
+      sq += diff * diff;
+    }
+    var n1 = c1.vecs.length, n2 = c2.vecs.length;
+    return ((n1 * n2) / (n1 + n2)) * sq;
+  }
+
+  function convexHull(pts) {
+    if (pts.length <= 2) return pts.slice();
+    var sorted = pts.slice().sort(function (a, b) {
+      return a.x === b.x ? a.y - b.y : a.x - b.x;
+    });
+    function cross(o, a, b) {
+      return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    }
+    var lower = [];
+    for (var i = 0; i < sorted.length; i++) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], sorted[i]) <= 0) {
+        lower.pop();
+      }
+      lower.push(sorted[i]);
+    }
+    var upper = [];
+    for (var i = sorted.length - 1; i >= 0; i--) {
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], sorted[i]) <= 0) {
+        upper.pop();
+      }
+      upper.push(sorted[i]);
+    }
+    lower.pop();
+    upper.pop();
+    return lower.concat(upper);
+  }
+
+  function expandHullPath(pts, pad) {
+    if (pts.length < 2) return '';
+    var cx = pts.reduce(function (s, p) { return s + p.x; }, 0) / pts.length;
+    var cy = pts.reduce(function (s, p) { return s + p.y; }, 0) / pts.length;
+    if (pts.length === 2) {
+      var dx = pts[1].x - pts[0].x, dy = pts[1].y - pts[0].y;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var nx = -dy / len, ny = dx / len;
+      var ex = dx / len, ey = dy / len;
+      var q = [
+        { x: pts[0].x - ex * pad + nx * pad, y: pts[0].y - ey * pad + ny * pad },
+        { x: pts[1].x + ex * pad + nx * pad, y: pts[1].y + ey * pad + ny * pad },
+        { x: pts[1].x + ex * pad - nx * pad, y: pts[1].y + ey * pad - ny * pad },
+        { x: pts[0].x - ex * pad - nx * pad, y: pts[0].y - ey * pad - ny * pad }
+      ];
+      return q.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ') + ' Z';
+    }
+    var hull = convexHull(pts);
+    var expanded = hull.map(function (p) {
+      var dx = p.x - cx, dy = p.y - cy;
+      var len = Math.sqrt(dx * dx + dy * dy) || 1;
+      return { x: p.x + (dx / len) * pad, y: p.y + (dy / len) * pad };
+    });
+    return expanded.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ') + ' Z';
+  }
+
+  function computeClusters(models, targetK, labelMap) {
+    if (!models.length) return [];
+    var k = Math.min(targetK, models.length);
+    var clusters = models.map(function (m) {
+      return { items: [m], vecs: [zVector(m)] };
+    });
+    while (clusters.length > k) {
+      var bestI = 0, bestJ = 1, bestDist = Infinity;
+      for (var i = 0; i < clusters.length; i++) {
+        for (var j = i + 1; j < clusters.length; j++) {
+          var dist = wardDistSq(clusters[i], clusters[j]);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestI = i;
+            bestJ = j;
+          }
+        }
+      }
+      clusters[bestI] = {
+        items: clusters[bestI].items.concat(clusters[bestJ].items),
+        vecs: clusters[bestI].vecs.concat(clusters[bestJ].vecs)
+      };
+      clusters.splice(bestJ, 1);
+    }
+    var usedTitles = {};
+    var mapped = clusters.map(function (c, idx) {
+      var members = c.items.slice().sort(function (a, b) { return a.tshu_score - b.tshu_score; });
+      var avgScore = members.reduce(function (s, m) { return s + m.tshu_score; }, 0) / members.length;
+      var zAvg = vecMean(c.vecs);
+      var rankedTraits = METRIC_KEYS.map(function (mk, d) { return { key: mk, z: zAvg[d] }; })
+        .sort(function (a, b) { return b.z - a.z; });
+      var top = rankedTraits[0];
+      var second = rankedTraits[1];
+      var low = rankedTraits[rankedTraits.length - 1];
+      var title;
+      if (avgScore < 9.0 && top.z < 0.45) {
+        title = '全维克制派';
+      } else if (top.z >= 0.45) {
+        title = labelMap[top.key][0] + '偏高';
+      } else {
+        title = '低' + labelMap[low.key][0] + '均衡';
+      }
+      if (usedTitles[title]) {
+        title = labelMap[top.key][0] + '·' + labelMap[second.key][0];
+      }
+      usedTitles[title] = true;
+      var summary = labelMap[top.key][0] + ' ' + (top.z >= 0 ? '+' : '') + top.z.toFixed(1) + 'σ';
+      return { id: idx, title: title, avgScore: avgScore, summary: summary, members: members };
+    });
+    mapped.sort(function (a, b) { return a.avgScore - b.avgScore; });
+    mapped.forEach(function (c, i) {
+      c.id = i;
+      c.color = CLUSTER_COLORS[i % CLUSTER_COLORS.length];
+    });
+    return mapped;
+  }
+
   var app = {
     rawData: rawData,
     generatedAt: payload.generated_at,
@@ -636,6 +1690,52 @@ document.addEventListener('DOMContentLoaded', function () {
     search: '',
     tier: 'all',
     provider: 'all',
+    viewTab: 'main',
+    showWeights: false,
+    activePreset: 'default',
+    weights: Object.assign({}, DEFAULT_WEIGHTS),
+    page: 1,
+    pageSize: 20,
+    pageSizeOptions: [
+      { value: 10, label: '10' },
+      { value: 20, label: '20' },
+      { value: 50, label: '50' },
+      { value: 0, label: '全部' }
+    ],
+    hoveredClusterPt: null,
+    activeClusterId: null,
+    styleSortKey: 'avg_chars',
+    styleSortAsc: false,
+    styleColumns: [
+      { key: 'avg_chars', label: '均字数', suffix: '' },
+      { key: 'avg_sentences', label: '均句数', suffix: '' },
+      { key: 'avg_sent_len', label: '均句长', suffix: '' },
+      { key: 'avg_paragraphs', label: '均段落', suffix: '' },
+      { key: 'avg_headings', label: '均标题', suffix: '' },
+      { key: 'avg_table_rows', label: '均表行', suffix: '' },
+      { key: 'avg_code_blocks', label: '均代码', suffix: '' },
+      { key: 'avg_list_items', label: '均列表', suffix: '' },
+      { key: 'bold_per_1k', label: '粗体/千字', suffix: '' },
+      { key: 'em_dash_per_1k', label: '破折号/千字', suffix: '' },
+      { key: 'emoji_per_1k', label: 'Emoji/千字', suffix: '' },
+      { key: 'question_end_pct', label: '问句结尾', suffix: '%' }
+    ],
+    styleSummaryFields: [
+      { key: 'avg_chars', label: '平均字数', suffix: '' },
+      { key: 'avg_sent_len', label: '平均句长', suffix: '' },
+      { key: 'avg_headings', label: '平均标题', suffix: '' },
+      { key: 'avg_table_rows', label: '平均表格行', suffix: '' },
+      { key: 'bold_per_1k', label: '粗体/千字', suffix: '' },
+      { key: 'em_dash_per_1k', label: '破折号/千字', suffix: '' },
+      { key: 'emoji_per_1k', label: 'Emoji/千字', suffix: '' },
+      { key: 'question_end_pct', label: '问句结尾率', suffix: '%' }
+    ],
+    weightPresets: [
+      { id: 'default', label: '默认 V3', weights: { cci: 24, fmt: 16, enu: 20, tic: 16, cvd: 12, hed: 12 } },
+      { id: 'direct', label: '极简结论党', weights: { cci: 12, fmt: 16, enu: 12, tic: 12, cvd: 28, hed: 20 } },
+      { id: 'format', label: '排版敏感党', weights: { cci: 12, fmt: 40, enu: 24, tic: 12, cvd: 6, hed: 6 } },
+      { id: 'prose', label: '句法耐读党', weights: { cci: 40, fmt: 6, enu: 16, tic: 22, cvd: 8, hed: 8 } }
+    ],
     sortKey: 'tshu_score',
     sortAsc: true,
     // petite-vue 不支持集合类型的响应式代理，用数组存展开状态
@@ -643,7 +1743,7 @@ document.addEventListener('DOMContentLoaded', function () {
     selectedVariant: {},
     copyState: '',
     theme: 'system',
-    metricKeys: ['cci', 'fmt', 'enu', 'tic', 'cvd', 'hed'],
+    metricKeys: METRIC_KEYS,
     metricLabels: {
       cci: ['长链推演', '长复合句与改口推演痕迹 (24%)'],
       fmt: ['排版膨胀', 'Markdown 结构强迫与支线清单 (16%)'],
@@ -672,10 +1772,49 @@ document.addEventListener('DOMContentLoaded', function () {
       { mode: 'dark', label: '暗色', icon: '☾' }
     ],
 
+    get normWeights() {
+      var self = this;
+      var sum = METRIC_KEYS.reduce(function (s, k) { return s + (Number(self.weights[k]) || 0); }, 0);
+      var out = {};
+      if (sum <= 0) {
+        METRIC_KEYS.forEach(function (k) { out[k] = DEFAULT_WEIGHTS[k] / 100; });
+        return out;
+      }
+      METRIC_KEYS.forEach(function (k) { out[k] = (Number(self.weights[k]) || 0) / sum; });
+      return out;
+    },
+
+    get isCustomWeights() {
+      var nw = this.normWeights;
+      return METRIC_KEYS.some(function (k) {
+        return Math.abs(nw[k] - DEFAULT_WEIGHTS[k] / 100) > 0.005;
+      });
+    },
+
+    get scoredAll() {
+      var self = this;
+      var nw = this.normWeights;
+      var custom = this.isCustomWeights;
+      var list = rawData.map(function (item) {
+        var score = item.tshu_score;
+        if (custom) {
+          score = METRIC_KEYS.reduce(function (s, k) { return s + (item.metrics[k] || 0) * nw[k]; }, 0);
+        }
+        return Object.assign({}, item, { display_score: score, display_rank: item.rank });
+      });
+      if (custom) {
+        var sortedByScore = list.slice().sort(function (a, b) { return a.display_score - b.display_score; });
+        var rankMap = {};
+        sortedByScore.forEach(function (m, idx) { rankMap[m.model] = idx + 1; });
+        list.forEach(function (m) { m.display_rank = rankMap[m.model]; });
+      }
+      return list;
+    },
+
     get rows() {
       // 嵌套的 function 回调中 this 丢失，先取一层引用
       var self = this;
-      var filtered = rawData.filter(function (item) {
+      var filtered = this.scoredAll.filter(function (item) {
         if (self.tier !== 'all' && item.tier !== self.tier) return false;
         if (self.provider === 'Other') {
           if (majorProviders.has(item.provider)) return false;
@@ -695,9 +1834,9 @@ document.addEventListener('DOMContentLoaded', function () {
       filtered.sort(function (a, b) {
         var cmp = 0;
         if (self.sortKey === 'rank') {
-          cmp = a.rank - b.rank;
+          cmp = a.display_rank - b.display_rank;
         } else if (self.sortKey === 'tshu_score') {
-          cmp = a.tshu_score - b.tshu_score;
+          cmp = a.display_score - b.display_score;
         } else if (self.sortKey === 'name' || self.sortKey === 'effort' || self.sortKey === 'tier') {
           cmp = collator.compare(String(a[self.sortKey] || ''), String(b[self.sortKey] || ''));
         } else {
@@ -706,6 +1845,143 @@ document.addEventListener('DOMContentLoaded', function () {
         return self.sortAsc ? cmp : -cmp;
       });
       return filtered;
+    },
+
+    get totalPages() {
+      if (!this.pageSize || this.pageSize <= 0) return 1;
+      return Math.max(1, Math.ceil(this.rows.length / this.pageSize));
+    },
+
+    get pagedRows() {
+      if (!this.pageSize || this.pageSize <= 0) return this.rows;
+      var cur = Math.min(this.page, this.totalPages);
+      var start = (cur - 1) * this.pageSize;
+      return this.rows.slice(start, start + this.pageSize);
+    },
+
+    get pageStart() {
+      if (this.rows.length === 0) return 0;
+      if (!this.pageSize || this.pageSize <= 0) return 1;
+      return (Math.min(this.page, this.totalPages) - 1) * this.pageSize + 1;
+    },
+
+    get pageEnd() {
+      if (!this.pageSize || this.pageSize <= 0) return this.rows.length;
+      return Math.min(this.rows.length, Math.min(this.page, this.totalPages) * this.pageSize);
+    },
+
+    get styleRows() {
+      var self = this;
+      var filtered = rawData.filter(function (item) {
+        if (self.provider === 'Other') {
+          if (majorProviders.has(item.provider)) return false;
+        } else if (self.provider !== 'all' && item.provider !== self.provider) {
+          return false;
+        }
+        if (self.search) {
+          var q = self.search.toLowerCase();
+          var match = item.name.toLowerCase().includes(q) ||
+                      item.model.toLowerCase().includes(q) ||
+                      item.provider.toLowerCase().includes(q);
+          if (!match) return false;
+        }
+        return true;
+      });
+      filtered.sort(function (a, b) {
+        var cmp = 0;
+        if (self.styleSortKey === 'name') {
+          cmp = collator.compare(a.name, b.name);
+        } else {
+          var va = (a.style_profile || {})[self.styleSortKey] || 0;
+          var vb = (b.style_profile || {})[self.styleSortKey] || 0;
+          cmp = va - vb;
+        }
+        return self.styleSortAsc ? cmp : -cmp;
+      });
+      return filtered;
+    },
+
+    get styleClusters() {
+      return computeClusters(rawData, 5, this.metricLabels);
+    },
+
+    get clusterPlot() {
+      var clusters = this.styleClusters;
+      if (!rawData.length) return { points: [], hulls: [], xLabel: 'PC1', yLabel: 'PC2' };
+      var clusterByModel = {};
+      clusters.forEach(function (c) {
+        c.members.forEach(function (m) {
+          clusterByModel[m.model] = c;
+        });
+      });
+      var vecs = rawData.map(zVector);
+      var pca = pca2D(vecs);
+      var xs = pca.coords.map(function (p) { return p[0]; });
+      var ys = pca.coords.map(function (p) { return p[1]; });
+      var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+      var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+      var spanX = (maxX - minX) || 1;
+      var spanY = (maxY - minY) || 1;
+      var padX = 80, right = 812, top = 56, bottom = 336;
+      var self = this;
+      var boxes = [];
+      var ptsByCluster = {};
+      var points = rawData.map(function (m, i) {
+        var cx = padX + ((pca.coords[i][0] - minX) / spanX) * (right - padX);
+        var cy = bottom - ((pca.coords[i][1] - minY) / spanY) * (bottom - top);
+        var c = clusterByModel[m.model] || { id: 0, title: '-', color: '#10b981' };
+        if (!ptsByCluster[c.id]) ptsByCluster[c.id] = [];
+        ptsByCluster[c.id].push({ x: cx, y: cy });
+        var traits = METRIC_KEYS.map(function (k) {
+          return { key: k, z: ((m.metrics[k] || 0) - metricStats[k].mean) / metricStats[k].std };
+        }).sort(function (a, b) { return Math.abs(b.z) - Math.abs(a.z); });
+        var topT = traits[0];
+        var shortName = m.name.length > 15 ? m.name.slice(0, 14) + '…' : m.name;
+        var estW = shortName.length * 6.4 + 8;
+        var anchor = cx > 690 ? 'end' : 'start';
+        var lx = anchor === 'end' ? cx - 9 : cx + 9;
+        var boxX1 = anchor === 'end' ? lx - estW : lx;
+        var boxX2 = anchor === 'end' ? lx : lx + estW;
+        var boxY1 = cy - 7, boxY2 = cy + 7;
+        var overlaps = boxes.some(function (b) {
+          return !(boxX2 < b.x1 || boxX1 > b.x2 || boxY2 < b.y1 || boxY1 > b.y2);
+        });
+        var showLabel = !overlaps && boxes.length < 14;
+        if (showLabel) boxes.push({ x1: boxX1 - 4, x2: boxX2 + 4, y1: boxY1 - 3, y2: boxY2 + 3 });
+        return {
+          model: m.model,
+          name: m.name,
+          shortName: shortName,
+          provider: m.provider,
+          score: m.tshu_score,
+          color: c.color,
+          clusterId: c.id,
+          clusterTitle: c.title,
+          topTrait: '最突出：' + self.metricLabels[topT.key][0] + ' ' + (topT.z >= 0 ? '+' : '') + topT.z.toFixed(2) + 'σ',
+          cx: Math.round(cx * 10) / 10,
+          cy: Math.round(cy * 10) / 10,
+          lx: Math.round(lx * 10) / 10,
+          anchor: anchor,
+          showLabel: showLabel,
+          raw: m
+        };
+      });
+      var hulls = clusters.map(function (c) {
+        var pts = ptsByCluster[c.id] || [];
+        return {
+          id: c.id,
+          color: c.color,
+          path: pts.length >= 2 ? expandHullPath(pts, 16) : '',
+          cx: pts.length ? pts[0].x : 0,
+          cy: pts.length ? pts[0].y : 0
+        };
+      });
+      return {
+        points: points,
+        hulls: hulls,
+        xLabel: dominantAxisLabel(pca.pc1, this.metricLabels, 'PC1 ' + pca.var1 + '%'),
+        yLabel: dominantAxisLabel(pca.pc2, this.metricLabels, 'PC2 ' + pca.var2 + '%')
+      };
     },
 
     get copyLabel() {
@@ -788,6 +2064,129 @@ document.addEventListener('DOMContentLoaded', function () {
 
     activeEffort: function (item) {
       return this.activeOf(item).effort || item.effort || '默认';
+    },
+
+    activeStyle: function (item) {
+      var sp = this.activeOf(item).style_profile || item.style_profile;
+      return (sp && Object.keys(sp).length > 0) ? sp : null;
+    },
+
+    modelFingerprint: function (item) {
+      var self = this;
+      var m = this.activeOf(item).metrics || item.metrics;
+      return METRIC_KEYS.map(function (k) {
+        var z = ((m[k] || 0) - metricStats[k].mean) / metricStats[k].std;
+        return { key: k, label: self.metricLabels[k][0], z: z };
+      }).sort(function (a, b) { return Math.abs(b.z) - Math.abs(a.z); });
+    },
+
+    formatStyleVal: function (val, suffix) {
+      if (val === undefined || val === null) return '-';
+      var num = Number(val);
+      if (isNaN(num)) return '-';
+      return (Math.round(num * 100) / 100).toString() + (suffix || '');
+    },
+
+    stylePct: function (key, val) {
+      var arr = styleSorted[key] || [];
+      if (!arr.length || val === undefined || val === null) return 0;
+      var num = Number(val);
+      var count = 0;
+      for (var i = 0; i < arr.length; i++) {
+        if (arr[i] <= num) count++;
+      }
+      return Math.round((count / arr.length) * 100);
+    },
+
+    styleHeatBg: function (key, val) {
+      var pct = this.stylePct(key, val);
+      var alpha = (0.04 + (pct / 100) * 0.24).toFixed(3);
+      return { backgroundColor: 'rgba(16, 185, 129, ' + alpha + ')' };
+    },
+
+    onTabKeydown: function (e) {
+      var order = ['main', 'style', 'cluster'];
+      var idx = order.indexOf(this.viewTab);
+      if (idx < 0) return;
+      var next = idx;
+      if (e.key === 'ArrowRight') next = (idx + 1) % order.length;
+      else if (e.key === 'ArrowLeft') next = (idx - 1 + order.length) % order.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = order.length - 1;
+      else return;
+      e.preventDefault();
+      var id = order[next];
+      this.viewTab = id;
+      PetiteVue.nextTick(function () {
+        var el = document.getElementById('tab-' + id);
+        if (el) el.focus();
+      });
+    },
+
+    sortStyleBy: function (key) {
+      if (this.styleSortKey === key) {
+        this.styleSortAsc = !this.styleSortAsc;
+      } else {
+        this.styleSortKey = key;
+        this.styleSortAsc = key === 'name';
+      }
+      var col = this.styleColumns.find(function (c) { return c.key === key; });
+      var label = key === 'name' ? '模型' : (col ? col.label : key);
+      this.announcement = '沟通特征表已按 ' + label + ' ' + (this.styleSortAsc ? '升序' : '降序') + ' 排列';
+    },
+
+    styleAriaSort: function (key) {
+      if (this.styleSortKey !== key) return null;
+      return this.styleSortAsc ? 'ascending' : 'descending';
+    },
+
+    styleSortInd: function (key) {
+      if (this.styleSortKey !== key) return '';
+      return this.styleSortAsc ? '▲' : '▼';
+    },
+
+    setPageSize: function (sz) {
+      this.pageSize = sz;
+      this.page = 1;
+    },
+
+    applyWeightPreset: function (preset) {
+      this.activePreset = preset.id;
+      this.weights = Object.assign({}, preset.weights);
+      this.page = 1;
+    },
+
+    onWeightChange: function () {
+      this.activePreset = '';
+      this.page = 1;
+    },
+
+    resetWeights: function () {
+      this.activePreset = 'default';
+      this.weights = Object.assign({}, DEFAULT_WEIGHTS);
+      this.page = 1;
+    },
+
+    jumpToModel: function (modelItem) {
+      var self = this;
+      this.viewTab = 'main';
+      this.search = '';
+      this.tier = 'all';
+      this.provider = 'all';
+      var idx = this.rows.findIndex(function (r) { return r.model === modelItem.model; });
+      if (idx >= 0 && this.pageSize > 0) {
+        this.page = Math.floor(idx / this.pageSize) + 1;
+      }
+      if (!this.expanded.includes(modelItem.model)) {
+        this.expanded.push(modelItem.model);
+      }
+      PetiteVue.nextTick(function () {
+        var el = document.querySelector('#leaderboard-body [data-expand-model="' + CSS.escape(modelItem.model) + '"]');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.focus({ preventScroll: true });
+        }
+      });
     },
 
     activeWorst: function (item) {

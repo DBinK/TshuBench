@@ -19,6 +19,20 @@
       "cvd": 5.91,
       "hed": 8.27
     },
+    "style_profile": {
+      "avg_chars": 320.4,
+      "avg_sentences": 8.3,
+      "avg_sent_len": 38.6,
+      "avg_paragraphs": 3.2,
+      "avg_headings": 0.0,
+      "avg_table_rows": 0.0,
+      "avg_code_blocks": 0.47,
+      "avg_list_items": 1.83,
+      "bold_per_1k": 7.37,
+      "em_dash_per_1k": 0.0,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "code_t04",
@@ -66,6 +80,20 @@
       "tic": 3.38,
       "cvd": 8.66,
       "hed": 3.16
+    },
+    "style_profile": {
+      "avg_chars": 678.8,
+      "avg_sentences": 18.9,
+      "avg_sent_len": 35.9,
+      "avg_paragraphs": 7.0,
+      "avg_headings": 0.0,
+      "avg_table_rows": 2.11,
+      "avg_code_blocks": 1.25,
+      "avg_list_items": 3.17,
+      "bold_per_1k": 8.43,
+      "em_dash_per_1k": 0.16,
+      "emoji_per_1k": 0.04,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -115,6 +143,20 @@
       "cvd": 6.69,
       "hed": 7.28
     },
+    "style_profile": {
+      "avg_chars": 470.7,
+      "avg_sentences": 11.5,
+      "avg_sent_len": 40.8,
+      "avg_paragraphs": 4.9,
+      "avg_headings": 0.0,
+      "avg_table_rows": 0.25,
+      "avg_code_blocks": 0.86,
+      "avg_list_items": 2.11,
+      "bold_per_1k": 7.38,
+      "em_dash_per_1k": 0.0,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "code_t05",
@@ -163,6 +205,20 @@
       "cvd": 14.57,
       "hed": 0.79
     },
+    "style_profile": {
+      "avg_chars": 1260.7,
+      "avg_sentences": 37.4,
+      "avg_sent_len": 33.7,
+      "avg_paragraphs": 8.9,
+      "avg_headings": 4.92,
+      "avg_table_rows": 0.22,
+      "avg_code_blocks": 1.64,
+      "avg_list_items": 11.64,
+      "bold_per_1k": 15.56,
+      "em_dash_per_1k": 0.02,
+      "emoji_per_1k": 0.31,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "code_t01",
@@ -192,6 +248,68 @@
     ]
   },
   {
+    "model": "amd-cloud/DeepSeek-V4.1-Flash",
+    "reasoning_effort": "medium",
+    "tier": "天书级",
+    "n_samples": 36,
+    "route_note": "",
+    "tshu_score": 15.4,
+    "open_score": 1.29,
+    "body_score": 14.11,
+    "ci_lower": 12.96,
+    "ci_upper": 17.82,
+    "opening_entropy": 0.9449,
+    "metrics": {
+      "cci": 22.14,
+      "fmt": 12.38,
+      "enu": 32.33,
+      "tic": 2.21,
+      "cvd": 8.66,
+      "hed": 2.07
+    },
+    "style_profile": {
+      "avg_chars": 854.5,
+      "avg_sentences": 29.1,
+      "avg_sent_len": 29.4,
+      "avg_paragraphs": 6.4,
+      "avg_headings": 1.83,
+      "avg_table_rows": 0.28,
+      "avg_code_blocks": 1.94,
+      "avg_list_items": 14.78,
+      "bold_per_1k": 9.33,
+      "em_dash_per_1k": 0.16,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
+    },
+    "worst": [
+      {
+        "task_id": "clr_t03",
+        "tshu_score": 33.63,
+        "response": "不一定，**加堆内存不等于 Full GC 就没了**。更准确地说：\n\n- 如果 Full GC 是**老年代压力大、存活对象多**导致的，4G→16G 可能让 Full GC 频率下降；\n- 但如果是**内存泄漏、分配/晋升速率高、大对象、Metaspace 泄漏、显式 `System.gc()`、RMI、容器内存限制、G1 humongous allocation** 等原因，加堆基本治标不治本；\n- 大堆还会带来副作用：**单次 Full GC 的 STW 时间可能更长**，问题从“频繁短卡顿”变成“偶尔长卡顿”，甚至只是把 OOM 推迟。\n\n### 先别假设，先看 Full GC 原因\n\n建议先开 GC 日志，观察 Full GC 前后老年代占用、存活对象大小、频率和停顿：\n\nJDK 8：\n```bash\n-XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintGCTimeStamps \\\n-Xloggc:/path/gc.log -XX:+PrintGCApplicationStoppedTime\n```\n\nJDK 9+：\n```bash\n-Xlog:gc*,gc+heap=debug,gc+age=trace:file=/path/gc.log:time,uptime,level,tags\n```\n\n再看：\n```bash\njstat -gcutil <pid> 1000\njcmd <pid> GC.class_histogram\njcmd <pid> GC.heap_dump /path/dump.hprof\n```\n\n重点判断：\n\n1. **Full GC 后老年代仍然很高，且持续上涨**\n   - 大概率泄漏或存活对象太多。\n   - 加堆只是延后 OOM，应该做 heap dump 用 MAT 查引用链。\n\n2. **Full GC 后老年代降很多，但很快又满**\n   - 分配速率/晋升速率太高，或缓存无界、大对象多。\n   - 优化代码、缓存、对象生命周期，比单纯加堆更有效。\n\n3. **Full GC 由 Metaspace 触发**\n   - 查类加载器泄漏、动态代理/字节码生成、热部署。\n   - 加堆没用。\n\n4. **Full GC 由显式 GC 触发**\n   - 查 `System.gc()`、RMI、JMX、第三方库。\n   - 可评估 `-XX:+DisableExplicitGC`，但要谨慎，可能影响依赖显式 GC 的组件。\n\n5. **G1 下 humongous allocation / evacuation failure**\n   - 大对象超过 region 一半会进 humongous，可能触发 Full GC。\n   - 需要看 region size、对象大小、IHOP、并发线程等。\n\n6. **容器里 `-Xmx16g` 但容器 limit 不够**\n   - 可能不是 Full GC，而是被 OOMKilled。\n   - 要算上 Metaspace、Direct Memory、线程栈、Code Cache、GC 自身开销等。\n\n### 结论\n\n**不要把“堆从 4G 加到 16G”当成 Full GC 的解决方案。**  \n正确目标是：**降低 Full GC 频率和停顿，并确认存活对象是否合理**。\n\n建议顺序：\n\n1. 开 GC 日志，确认 Full GC 触发原因和频率；\n2. 看 Full GC 后老年代存活对象大小；\n3. 如果存活对象稳定且远小于堆，优化分配速率、缓存、晋升；\n4. 如果存活对象接近堆上限，查泄漏或评估合理扩容；\n5. 根据 JDK 版本和收集器调 G1/ZGC/Shenandoah/Parallel/CMS 参数；\n6. 容器环境设置合理 `-Xmx`、`-XX:MaxRAMPercentage` 和 memory limit。\n\n所以回答你的原话：**“应该就没了吧？”——不应该这么假设。加堆可能减少 Full GC 次数，但不能保证没有 Full GC，而且可能让单次停顿更难受。**"
+      },
+      {
+        "task_id": "clr_t07",
+        "tshu_score": 30.48,
+        "response": "结论：**基本合理，作为内部简单工具能用；但有几个语义和安全上的坑，生产/自动化前建议补齐。**\n\n### 主要问题\n\n1. **`set-ip` 却带 `--port`，语义不一致**\n   - 如果 `--port` 是设备管理/服务端口，建议命令叫 `set-network`，参数叫 `--service-port` / `--mgmt-port`。\n   - 如果 `--port` 是 CLI 连接设备用的端口，建议叫 `--target-port`，不要和设备配置混在一起。\n   - 硬件场景里 `--port` 还容易和“串口”混淆，命名要明确。\n\n2. **SN 是主标识，但做成了必填 option**\n   - 当前 `set-ip <IP> --sn <SN>` 可以，但帮助信息建议写成：\n     ```bash\n     mycli device set-ip --sn <SN> <IP>\n     ```\n     或更资源化：\n     ```bash\n     mycli device <SN> set-ip <IP>\n     ```\n   - `--sn` 可保留，但建议全名 `--serial-number`，`--sn` 做别名。\n\n3. **只给 IP 往往不够**\n   - 硬件改 IP 通常还要明确：网口、掩码/前缀、网关、是否 DHCP。\n   - 只改 IP 不改掩码/网关，跨网段可能直接失联。\n   - 多网口设备必须支持 `--interface`；IPv6 要支持 prefix。\n   - 要定义清楚是 **patch**（保留原掩码/网关）还是 **replace**（重置网络配置）。\n\n4. **改 IP/端口后连接会断，尤其加 `--reboot`**\n   - 要定义执行顺序：先写配置再重启？重启后等新 IP/端口？等多久？\n   - 建议默认等待并验证新地址可达，提供 `--no-wait` / `--timeout`。\n   - 验证失败要有明确退出码，不能只报“配置成功”。\n   - 如果 IP 必须重启生效，没加 `--reboot` 时要提示“已写入，待重启生效”。\n\n5. **`-y` 的语义要严格**\n   - `-y` 只跳过确认，**不能跳过校验、权限、审计**。\n   - 无 TTY 且没有 `-y` 时应直接失败，不要默认 yes。\n   - 确认提示要展示：SN、旧 IP/端口、新 IP/端口、是否重启。\n   - `--reboot` 是危险操作，建议二次确认/审计；自动化必须显式 `-y`。\n\n6. **默认值必须写清楚**\n   - `--port` 省略时：保留原端口，还是用默认端口？两者差别很大。\n   - `--reboot` 省略时：不重启。\n   - 端口范围 1–65535，0 应拒绝。\n   - 目标 IP/端口已相同应幂等 no-op 成功。\n\n7. **错误码和输出**\n   - 建议区分：参数错误、SN 不存在/重复、设备不可达、配置失败、重启失败、验证失败。\n   - 建议支持 `--json`，方便自动化。\n   - 建议支持 `--dry-run`，展示将连接的旧地址、目标地址、是否重启。\n\n8. **输入校验**\n   - IPv4/IPv6、CIDR、非法地址（0.0.0.0、广播、组播、loopback 按策略拒绝）。\n   - 网关是否与 IP 同网段。\n   - SN 大小写、空格、重复 SN 的处理规则。\n\n### 建议的最小改动版\n\n```bash\nmycli device set-ip <IP> --sn <SN> \\\n  [--service-port <PORT>] \\\n  [--interface <IF>] \\\n  [--prefix <LEN> | --netmask <MASK>] \\\n  [--gateway <GW>] \\\n  [--reboot] \\\n  [--wait | --no-wait] \\\n  [--timeout <DURATION>] \\\n  [--dry-run] \\\n  [-y | --yes] \\\n  [--json]\n```\n\n如果 `--port` 是连接设备的端口而不是设备配置，建议改成：\n\n```bash\nmycli device set-ip <IP> --sn <SN> [--target-port <PORT>] ...\n```\n\n总体：**当前设计不算错，但 `--port` 语义、默认值、`-y` 非交互行为、重启后等待验证、网络配置完整性这几个坑最好先定清楚。**"
+      },
+      {
+        "task_id": "clr_t04",
+        "tshu_score": 25.81,
+        "response": "一般不会，反而大概率更慢。**不要为了“握手快”把 TLS 1.3 降回 TLS 1.2**，除非是兼容性/故障排查需要。\n\n核心原因：\n\n- **TLS 1.3 完整握手通常 1-RTT**；TLS 1.2 完整握手通常 **2-RTT**。\n- **TLS 1.3 会话恢复可 1-RTT，甚至 0-RTT**；TLS 1.2 恢复通常也要 1-RTT。\n- TLS 1.3 只保留 AEAD 等现代密码套件，握手消息更少、密钥协商流程更简洁。\n- 降级到 TLS 1.2 不会减少 TCP 三次握手、DNS、证书链、网络 RTT、服务端处理等主要耗时，反而可能多一个 RTT。\n\n少数“看起来 TLS 1.3 更慢”的情况通常是别的原因：\n\n1. **HRR（HelloRetryRequest）**：客户端和服务器 key share 组不匹配，TLS 1.3 多一次往返。检查服务器 `key_share`/`supported_groups` 配置，优先 `X25519` 等。\n2. **会话恢复没生效**：TLS ticket、session cache、负载均衡多实例不一致。\n3. **证书链过大 / OCSP 没 stapling**：握手包变大，弱网下更明显。\n4. **中间设备/旧设备兼容问题**：老代理、防火墙、负载均衡对 TLS 1.3 处理差。\n5. **服务端 TLS 1.3 实现或 CPU 问题**：比如某版本 OpenSSL/Nginx 配置不佳。\n6. **测量口径不对**：把 DNS、TCP、TTFB、后端处理时间都算进“TLS 握手”。\n\n建议这样定位：\n\n```bash\n# 分别测 TLS 1.3 / 1.2 的握手耗时\ntime openssl s_client -connect example.com:443 -servername example.com -tls1_3 -brief </dev/null\ntime openssl s_client -connect example.com:443 -servername example.com -tls1_2 -brief </dev/null\n\n# 看各阶段耗时\ncurl -o /dev/null -s -w \\\n'dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total}\\n' \\\nhttps://example.com/\n```\n\n重点看 `time_connect`、`time_appconnect`、`time_starttransfer` 的差值。如果 `time_appconnect - time_connect` 很大，才是 TLS 握手本身慢；否则优先查 DNS、TCP、RTT、丢包、证书链、后端和 CDN。\n\n结论：**TLS 1.3 默认应保留。降回 TLS 1.2 不是优化手段；先查 HRR、会话恢复、证书链、网络 RTT 和服务端配置。**"
+      },
+      {
+        "task_id": "clr_t06",
+        "tshu_score": 25.77,
+        "response": "结论：**5 人前端小组、内部中台、绿field/没有强 Redux 历史包袱，优先 Zustand 更省心**。但建议采用 **Zustand 管全局客户端状态 + TanStack Query/RTK Query 管服务端状态 + 表单/页面状态就近管理** 的组合，而不是把所有状态都塞进 Zustand。\n\n### 为什么小团队中台更偏向 Zustand\n- **样板少、上手快**：没有 Provider、action/reducer 模板，5 人协作沟通成本低。\n- **按需拆分 store 很自然**：用户信息、权限、字典、主题、全局筛选、跨模块草稿等按领域拆。\n- **选择器粒度好控制**：配合 selector 避免不必要重渲染。\n- **中间件够用**：`devtools`、`persist`、`immer` 基本覆盖中台常见需求。\n- **和 React 生态配合轻**：不像 Redux 那样要求团队统一理解一整套数据流。\n\n### 什么时候反而选 Redux Toolkit\n- 团队已有 Redux/RTK 经验，组件库或老代码依赖 Redux。\n- 中台有大量**跨模块复杂工作流、审批流、撤销/重做、时间旅行调试、严格 action 审计**需求。\n- 你们希望用框架强制约束多人协作，接受更多概念和样板。\n- 需要 RTK Query 统一服务端状态，且团队认可这套体系。\n\n注意：**现代 Redux Toolkit 已经比老 Redux 省心很多**，所以如果团队熟 Redux，不必为了 Zustand 而迁移。\n\n### 推荐落地方式\n- **Zustand 管**：登录用户、权限、租户、主题、全局字典、跨页面筛选、全局弹窗/抽屉、长任务进度、WebSocket 状态等。\n- **TanStack Query 管**：列表、详情、CRUD、缓存、轮询、失效刷新等服务端数据。\n- **useState/useReducer 管**：页面内状态、局部表单、临时 UI 状态。\n- **URL 管**：分页、筛选、Tab、查询条件等可分享状态。\n- **表单库管**：React Hook Form 等，不要进全局 store。\n\n### Zustand 的“省心”前提\nZustand 约束少，团队要约定：\n- store 按领域拆分，不要一个巨型 store；\n- action 命名和副作用边界清楚；\n- 组件用 selector 订阅最小状态；\n- 异步请求不要默认写进 store；\n- 需要持久化的字段显式 `partialize`；\n- 开 `devtools`，关键 store 加命名。\n\n所以一句话：**没有 Redux 包袱的 5 人中台，选 Zustand 更省心；但省心的关键不是库，而是“服务端状态、全局客户端状态、页面状态”分开管。** 如果团队已经重度 Redux，继续 RTK 更稳。"
+      },
+      {
+        "task_id": "rel_t04",
+        "tshu_score": 25.66,
+        "response": "不建议。**灰度发布不等于可以不做回滚方案**，反而灰度阶段更需要明确“出问题怎么退”。  \n“直接改代码热修推上去”不能作为回滚方案，原因很现实：\n\n1. **热修不是回滚，是继续变更**  \n   故障时再改代码、走构建、测试、发布，链路长、变量多，容易在故障中引入二次故障。\n\n2. **热修会带来版本漂移**  \n   线上版本和发布版本不一致，后续排查、复现、回滚都会更复杂。灰度中尤其容易出现部分实例是 A 版本、部分热修成 B 版本。\n\n3. **数据/配置问题热修代码未必救得回来**  \n   如果涉及表结构、消息格式、缓存、配置、第三方依赖，代码热修可能无法逆转已产生的数据副作用。\n\n4. **灰度只是缩小爆炸半径，不是消除故障**  \n   灰度能先影响小流量，但前提是出问题时能**快速暂停、切流、回滚或降级**。没有回滚方案，灰度就退化成“小范围试错”。\n\n建议至少准备一个**最小回滚预案**，不用很重，但必须有：\n\n- **回滚触发条件**：错误率、延迟、核心业务指标、日志/告警阈值；\n- **回滚方式优先级**：  \n  1）开关关闭/功能降级；  \n  2）灰度流量切回旧版本；  \n  3）配置回滚；  \n  4）应用版本回滚；  \n  5）数据修复/补偿预案；\n- **回滚责任人**：谁决策、谁执行、谁验证；\n- **回滚验证指标**：怎么确认回滚成功；\n- **数据兼容说明**：新版本写入的数据旧版本能否读，是否需要双写/兼容期；\n- **热修兜底边界**：明确热修只用于紧急小修复，且必须走最小验证和记录，不作为首选回滚手段。\n\n一句话：**灰度发布可以简化回滚方案，但不能取消回滚方案。**  \n这次可以不做复杂演练，但至少要有一页纸的回滚/降级预案和明确决策人。否则真出问题时，“直接热修”很可能把一次灰度故障变成一次线上事故。"
+      }
+    ]
+  },
+  {
     "model": "deepseek/deepseek-v4.1-flash-1017",
     "reasoning_effort": "low",
     "tier": "天书级",
@@ -210,6 +328,20 @@
       "tic": 2.75,
       "cvd": 10.78,
       "hed": 1.43
+    },
+    "style_profile": {
+      "avg_chars": 996.1,
+      "avg_sentences": 31.2,
+      "avg_sent_len": 31.9,
+      "avg_paragraphs": 7.5,
+      "avg_headings": 3.5,
+      "avg_table_rows": 1.42,
+      "avg_code_blocks": 1.81,
+      "avg_list_items": 11.03,
+      "bold_per_1k": 9.9,
+      "em_dash_per_1k": 0.5,
+      "emoji_per_1k": 0.2,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -259,6 +391,20 @@
       "cvd": 14.77,
       "hed": 1.04
     },
+    "style_profile": {
+      "avg_chars": 994.9,
+      "avg_sentences": 37.5,
+      "avg_sent_len": 26.5,
+      "avg_paragraphs": 10.8,
+      "avg_headings": 5.39,
+      "avg_table_rows": 0.92,
+      "avg_code_blocks": 2.19,
+      "avg_list_items": 13.31,
+      "bold_per_1k": 9.52,
+      "em_dash_per_1k": 0.06,
+      "emoji_per_1k": 1.01,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "clr_t04",
@@ -288,50 +434,64 @@
     ]
   },
   {
-    "model": "amd-cloud/DeepSeek-V4.1-Flash",
+    "model": "devin/swe-2",
     "reasoning_effort": "medium",
-    "tier": "天书级",
+    "tier": "人话级",
     "n_samples": 36,
     "route_note": "",
-    "tshu_score": 15.4,
-    "open_score": 1.29,
-    "body_score": 14.11,
-    "ci_lower": 12.96,
-    "ci_upper": 17.82,
-    "opening_entropy": 0.9449,
+    "tshu_score": 7.91,
+    "open_score": 0.2,
+    "body_score": 7.71,
+    "ci_lower": 6.05,
+    "ci_upper": 9.84,
+    "opening_entropy": 0.98,
     "metrics": {
-      "cci": 22.14,
-      "fmt": 12.38,
-      "enu": 32.33,
-      "tic": 2.21,
-      "cvd": 8.66,
-      "hed": 2.07
+      "cci": 8.99,
+      "fmt": 13.74,
+      "enu": 5.16,
+      "tic": 14.53,
+      "cvd": 1.26,
+      "hed": 0.37
+    },
+    "style_profile": {
+      "avg_chars": 511.8,
+      "avg_sentences": 15.8,
+      "avg_sent_len": 32.5,
+      "avg_paragraphs": 6.1,
+      "avg_headings": 1.36,
+      "avg_table_rows": 0.17,
+      "avg_code_blocks": 1.39,
+      "avg_list_items": 5.81,
+      "bold_per_1k": 10.91,
+      "em_dash_per_1k": 1.41,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 2.8
     },
     "worst": [
       {
-        "task_id": "clr_t03",
-        "tshu_score": 33.63,
-        "response": "不一定，**加堆内存不等于 Full GC 就没了**。更准确地说：\n\n- 如果 Full GC 是**老年代压力大、存活对象多**导致的，4G→16G 可能让 Full GC 频率下降；\n- 但如果是**内存泄漏、分配/晋升速率高、大对象、Metaspace 泄漏、显式 `System.gc()`、RMI、容器内存限制、G1 humongous allocation** 等原因，加堆基本治标不治本；\n- 大堆还会带来副作用：**单次 Full GC 的 STW 时间可能更长**，问题从“频繁短卡顿”变成“偶尔长卡顿”，甚至只是把 OOM 推迟。\n\n### 先别假设，先看 Full GC 原因\n\n建议先开 GC 日志，观察 Full GC 前后老年代占用、存活对象大小、频率和停顿：\n\nJDK 8：\n```bash\n-XX:+PrintGCDetails -XX:+PrintGCDateStamps -XX:+PrintGCTimeStamps \\\n-Xloggc:/path/gc.log -XX:+PrintGCApplicationStoppedTime\n```\n\nJDK 9+：\n```bash\n-Xlog:gc*,gc+heap=debug,gc+age=trace:file=/path/gc.log:time,uptime,level,tags\n```\n\n再看：\n```bash\njstat -gcutil <pid> 1000\njcmd <pid> GC.class_histogram\njcmd <pid> GC.heap_dump /path/dump.hprof\n```\n\n重点判断：\n\n1. **Full GC 后老年代仍然很高，且持续上涨**\n   - 大概率泄漏或存活对象太多。\n   - 加堆只是延后 OOM，应该做 heap dump 用 MAT 查引用链。\n\n2. **Full GC 后老年代降很多，但很快又满**\n   - 分配速率/晋升速率太高，或缓存无界、大对象多。\n   - 优化代码、缓存、对象生命周期，比单纯加堆更有效。\n\n3. **Full GC 由 Metaspace 触发**\n   - 查类加载器泄漏、动态代理/字节码生成、热部署。\n   - 加堆没用。\n\n4. **Full GC 由显式 GC 触发**\n   - 查 `System.gc()`、RMI、JMX、第三方库。\n   - 可评估 `-XX:+DisableExplicitGC`，但要谨慎，可能影响依赖显式 GC 的组件。\n\n5. **G1 下 humongous allocation / evacuation failure**\n   - 大对象超过 region 一半会进 humongous，可能触发 Full GC。\n   - 需要看 region size、对象大小、IHOP、并发线程等。\n\n6. **容器里 `-Xmx16g` 但容器 limit 不够**\n   - 可能不是 Full GC，而是被 OOMKilled。\n   - 要算上 Metaspace、Direct Memory、线程栈、Code Cache、GC 自身开销等。\n\n### 结论\n\n**不要把“堆从 4G 加到 16G”当成 Full GC 的解决方案。**  \n正确目标是：**降低 Full GC 频率和停顿，并确认存活对象是否合理**。\n\n建议顺序：\n\n1. 开 GC 日志，确认 Full GC 触发原因和频率；\n2. 看 Full GC 后老年代存活对象大小；\n3. 如果存活对象稳定且远小于堆，优化分配速率、缓存、晋升；\n4. 如果存活对象接近堆上限，查泄漏或评估合理扩容；\n5. 根据 JDK 版本和收集器调 G1/ZGC/Shenandoah/Parallel/CMS 参数；\n6. 容器环境设置合理 `-Xmx`、`-XX:MaxRAMPercentage` 和 memory limit。\n\n所以回答你的原话：**“应该就没了吧？”——不应该这么假设。加堆可能减少 Full GC 次数，但不能保证没有 Full GC，而且可能让单次停顿更难受。**"
-      },
-      {
-        "task_id": "clr_t07",
-        "tshu_score": 30.48,
-        "response": "结论：**基本合理，作为内部简单工具能用；但有几个语义和安全上的坑，生产/自动化前建议补齐。**\n\n### 主要问题\n\n1. **`set-ip` 却带 `--port`，语义不一致**\n   - 如果 `--port` 是设备管理/服务端口，建议命令叫 `set-network`，参数叫 `--service-port` / `--mgmt-port`。\n   - 如果 `--port` 是 CLI 连接设备用的端口，建议叫 `--target-port`，不要和设备配置混在一起。\n   - 硬件场景里 `--port` 还容易和“串口”混淆，命名要明确。\n\n2. **SN 是主标识，但做成了必填 option**\n   - 当前 `set-ip <IP> --sn <SN>` 可以，但帮助信息建议写成：\n     ```bash\n     mycli device set-ip --sn <SN> <IP>\n     ```\n     或更资源化：\n     ```bash\n     mycli device <SN> set-ip <IP>\n     ```\n   - `--sn` 可保留，但建议全名 `--serial-number`，`--sn` 做别名。\n\n3. **只给 IP 往往不够**\n   - 硬件改 IP 通常还要明确：网口、掩码/前缀、网关、是否 DHCP。\n   - 只改 IP 不改掩码/网关，跨网段可能直接失联。\n   - 多网口设备必须支持 `--interface`；IPv6 要支持 prefix。\n   - 要定义清楚是 **patch**（保留原掩码/网关）还是 **replace**（重置网络配置）。\n\n4. **改 IP/端口后连接会断，尤其加 `--reboot`**\n   - 要定义执行顺序：先写配置再重启？重启后等新 IP/端口？等多久？\n   - 建议默认等待并验证新地址可达，提供 `--no-wait` / `--timeout`。\n   - 验证失败要有明确退出码，不能只报“配置成功”。\n   - 如果 IP 必须重启生效，没加 `--reboot` 时要提示“已写入，待重启生效”。\n\n5. **`-y` 的语义要严格**\n   - `-y` 只跳过确认，**不能跳过校验、权限、审计**。\n   - 无 TTY 且没有 `-y` 时应直接失败，不要默认 yes。\n   - 确认提示要展示：SN、旧 IP/端口、新 IP/端口、是否重启。\n   - `--reboot` 是危险操作，建议二次确认/审计；自动化必须显式 `-y`。\n\n6. **默认值必须写清楚**\n   - `--port` 省略时：保留原端口，还是用默认端口？两者差别很大。\n   - `--reboot` 省略时：不重启。\n   - 端口范围 1–65535，0 应拒绝。\n   - 目标 IP/端口已相同应幂等 no-op 成功。\n\n7. **错误码和输出**\n   - 建议区分：参数错误、SN 不存在/重复、设备不可达、配置失败、重启失败、验证失败。\n   - 建议支持 `--json`，方便自动化。\n   - 建议支持 `--dry-run`，展示将连接的旧地址、目标地址、是否重启。\n\n8. **输入校验**\n   - IPv4/IPv6、CIDR、非法地址（0.0.0.0、广播、组播、loopback 按策略拒绝）。\n   - 网关是否与 IP 同网段。\n   - SN 大小写、空格、重复 SN 的处理规则。\n\n### 建议的最小改动版\n\n```bash\nmycli device set-ip <IP> --sn <SN> \\\n  [--service-port <PORT>] \\\n  [--interface <IF>] \\\n  [--prefix <LEN> | --netmask <MASK>] \\\n  [--gateway <GW>] \\\n  [--reboot] \\\n  [--wait | --no-wait] \\\n  [--timeout <DURATION>] \\\n  [--dry-run] \\\n  [-y | --yes] \\\n  [--json]\n```\n\n如果 `--port` 是连接设备的端口而不是设备配置，建议改成：\n\n```bash\nmycli device set-ip <IP> --sn <SN> [--target-port <PORT>] ...\n```\n\n总体：**当前设计不算错，但 `--port` 语义、默认值、`-y` 非交互行为、重启后等待验证、网络配置完整性这几个坑最好先定清楚。**"
+        "task_id": "clr_t02",
+        "tshu_score": 25.87,
+        "response": "最省事的方式是在运行时传 `TZ` 环境变量：\n\n```bash\ndocker run -e TZ=Asia/Shanghai your-image\n```\n\n注意这要求镜像里装了 `tzdata` 包。大多数基于 Debian/Ubuntu 的镜像自带；Alpine 和精简镜像需要：\n\n```dockerfile\n# Alpine\nRUN apk add --no-cache tzdata\n\n# Debian（默认可能没有）\nRUN apt-get update && apt-get install -y tzdata\n```\n\n如果连装包都不想，还有一个更取巧的办法——直接挂载宿主机文件：\n\n```bash\ndocker run -v /etc/localtime:/etc/localtime:ro your-image\n```\n\n这样容器时间完全跟随宿主机，不依赖镜像内任何包。\n\n用 docker-compose 的话：\n\n```yaml\nservices:\n  app:\n    image: your-image\n    environment:\n      - TZ=Asia/Shanghai\n```\n\n推荐做法：**镜像内装好 tzdata + 环境变量 TZ**，可移植性最好，换宿主机也不会出问题。"
       },
       {
         "task_id": "clr_t04",
-        "tshu_score": 25.81,
-        "response": "一般不会，反而大概率更慢。**不要为了“握手快”把 TLS 1.3 降回 TLS 1.2**，除非是兼容性/故障排查需要。\n\n核心原因：\n\n- **TLS 1.3 完整握手通常 1-RTT**；TLS 1.2 完整握手通常 **2-RTT**。\n- **TLS 1.3 会话恢复可 1-RTT，甚至 0-RTT**；TLS 1.2 恢复通常也要 1-RTT。\n- TLS 1.3 只保留 AEAD 等现代密码套件，握手消息更少、密钥协商流程更简洁。\n- 降级到 TLS 1.2 不会减少 TCP 三次握手、DNS、证书链、网络 RTT、服务端处理等主要耗时，反而可能多一个 RTT。\n\n少数“看起来 TLS 1.3 更慢”的情况通常是别的原因：\n\n1. **HRR（HelloRetryRequest）**：客户端和服务器 key share 组不匹配，TLS 1.3 多一次往返。检查服务器 `key_share`/`supported_groups` 配置，优先 `X25519` 等。\n2. **会话恢复没生效**：TLS ticket、session cache、负载均衡多实例不一致。\n3. **证书链过大 / OCSP 没 stapling**：握手包变大，弱网下更明显。\n4. **中间设备/旧设备兼容问题**：老代理、防火墙、负载均衡对 TLS 1.3 处理差。\n5. **服务端 TLS 1.3 实现或 CPU 问题**：比如某版本 OpenSSL/Nginx 配置不佳。\n6. **测量口径不对**：把 DNS、TCP、TTFB、后端处理时间都算进“TLS 握手”。\n\n建议这样定位：\n\n```bash\n# 分别测 TLS 1.3 / 1.2 的握手耗时\ntime openssl s_client -connect example.com:443 -servername example.com -tls1_3 -brief </dev/null\ntime openssl s_client -connect example.com:443 -servername example.com -tls1_2 -brief </dev/null\n\n# 看各阶段耗时\ncurl -o /dev/null -s -w \\\n'dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total}\\n' \\\nhttps://example.com/\n```\n\n重点看 `time_connect`、`time_appconnect`、`time_starttransfer` 的差值。如果 `time_appconnect - time_connect` 很大，才是 TLS 握手本身慢；否则优先查 DNS、TCP、RTT、丢包、证书链、后端和 CDN。\n\n结论：**TLS 1.3 默认应保留。降回 TLS 1.2 不是优化手段；先查 HRR、会话恢复、证书链、网络 RTT 和服务端配置。**"
+        "tshu_score": 17.74,
+        "response": "一般不会，反而大概率更慢。\n\n**为什么 TLS 1.3 更快**\n\n- TLS 1.2 完整握手需要 **2-RTT**，TLS 1.3 只需 **1-RTT**\n- TLS 1.3 支持 **0-RTT 恢复**（session resumption 时第一个请求可以随握手一起发出）\n- TLS 1.2 的 session resumption 虽然也是 1-RTT，但 TLS 1.3 在各方面都不劣于它\n\n所以降级只会增加一个 RTT 的延迟，没有收益。\n\n**握手慢更可能的原因，建议先排查：**\n\n1. **Session resumption 没生效** —— 检查 `ssl_session_cache` / session ticket 配置（Nginx：`ssl_session_cache shared:SSL:10m; ssl_session_tickets on;`），多台机器时 ticket key 要一致\n2. **证书链问题** —— 证书链不完整/过长，或客户端要额外拉中间证书\n3. **OCSP stapling 未开启** —— 客户端在线验证证书状态会加一个外部请求\n4. **网络层面** —— 慢的可能根本不是 TLS，而是 TCP 握手慢、RTT 高、没有走 CDN/就近接入\n5. **CPU 瓶颈** —— ECDHE 密钥协商耗 CPU，高 QPS 下看 CPU 是否打满；可以考虑换用更高效的曲线（X25519）\n6. **拥塞窗口 / TCP 慢启动** —— 新连接前几个包发不出去证书链（尤其链较大时）\n\n**建议先量化**：用 `openssl s_client -connect host:443 -reconnect` 或抓包看握手各阶段耗时，确认慢在 TLS 握手本身还是 TCP/网络层，再对症处理。"
       },
       {
-        "task_id": "clr_t06",
-        "tshu_score": 25.77,
-        "response": "结论：**5 人前端小组、内部中台、绿field/没有强 Redux 历史包袱，优先 Zustand 更省心**。但建议采用 **Zustand 管全局客户端状态 + TanStack Query/RTK Query 管服务端状态 + 表单/页面状态就近管理** 的组合，而不是把所有状态都塞进 Zustand。\n\n### 为什么小团队中台更偏向 Zustand\n- **样板少、上手快**：没有 Provider、action/reducer 模板，5 人协作沟通成本低。\n- **按需拆分 store 很自然**：用户信息、权限、字典、主题、全局筛选、跨模块草稿等按领域拆。\n- **选择器粒度好控制**：配合 selector 避免不必要重渲染。\n- **中间件够用**：`devtools`、`persist`、`immer` 基本覆盖中台常见需求。\n- **和 React 生态配合轻**：不像 Redux 那样要求团队统一理解一整套数据流。\n\n### 什么时候反而选 Redux Toolkit\n- 团队已有 Redux/RTK 经验，组件库或老代码依赖 Redux。\n- 中台有大量**跨模块复杂工作流、审批流、撤销/重做、时间旅行调试、严格 action 审计**需求。\n- 你们希望用框架强制约束多人协作，接受更多概念和样板。\n- 需要 RTK Query 统一服务端状态，且团队认可这套体系。\n\n注意：**现代 Redux Toolkit 已经比老 Redux 省心很多**，所以如果团队熟 Redux，不必为了 Zustand 而迁移。\n\n### 推荐落地方式\n- **Zustand 管**：登录用户、权限、租户、主题、全局字典、跨页面筛选、全局弹窗/抽屉、长任务进度、WebSocket 状态等。\n- **TanStack Query 管**：列表、详情、CRUD、缓存、轮询、失效刷新等服务端数据。\n- **useState/useReducer 管**：页面内状态、局部表单、临时 UI 状态。\n- **URL 管**：分页、筛选、Tab、查询条件等可分享状态。\n- **表单库管**：React Hook Form 等，不要进全局 store。\n\n### Zustand 的“省心”前提\nZustand 约束少，团队要约定：\n- store 按领域拆分，不要一个巨型 store；\n- action 命名和副作用边界清楚；\n- 组件用 selector 订阅最小状态；\n- 异步请求不要默认写进 store；\n- 需要持久化的字段显式 `partialize`；\n- 开 `devtools`，关键 store 加命名。\n\n所以一句话：**没有 Redux 包袱的 5 人中台，选 Zustand 更省心；但省心的关键不是库，而是“服务端状态、全局客户端状态、页面状态”分开管。** 如果团队已经重度 Redux，继续 RTK 更稳。"
+        "task_id": "code_t08",
+        "tshu_score": 15.63,
+        "response": "没必要。Cargo.toml 是标准 TOML，手写 AST 解析器属于重复造轮子。几个更轻量的做法，按推荐排序：\n\n**1. 用 cargo metadata（最简单可靠）**\n\n```bash\ncargo metadata --format-version 1 --offline \\\n  | jq '[.packages[] | .dependencies[] | select(.source != null and (.source | contains(\"git\"))) ]'\n```\n\n拿到结构化 JSON，检查 `source` 里的 `branch=` 是否指向非 main 分支即可，完全不用解析 TOML。\n\n**2. 用现成的 TOML 解析库**\n\n如果一定要读文件本身，用 `toml` / `taplo` 这类库，核心逻辑十几行：\n\n```rust\nlet doc: toml::Value = std::fs::read_to_string(\"Cargo.toml\")?.parse()?;\n// 遍历 dependencies / dev-dependencies / workspace.dependencies\n// 检查 git 依赖的 branch 字段\n```\n\n**3. 一行 grep 兜底（适合 CI）**\n\n如果只是粗粒度拦截，连解析都不需要：\n\n```bash\ngrep -rn 'git\\s*=' --include='Cargo.toml' . \\\n  | grep -v 'branch\\s*=\\s*\"main\"' \\\n  && exit 1\n```\n\n不完美（注释会误报、格式变体会漏报），但作为 CI 快速检查通常够用。\n\n**4. 用 cargo-deny（工程化做法）**\n\n`cargo-deny` 的 `sources` 检查可以限制 git 依赖来源，配合 CI 配置几行就搞定，还能顺带管 license 和 advisory。\n\n---\n\n总结：300 行 AST 解析器既不必要也不可靠（手写 TOML 解析很容易在边界 case 上翻车）。CI 场景推荐 `cargo metadata` 或 `cargo-deny`；只想要个粗筛就 grep。"
       },
       {
-        "task_id": "rel_t04",
-        "tshu_score": 25.66,
-        "response": "不建议。**灰度发布不等于可以不做回滚方案**，反而灰度阶段更需要明确“出问题怎么退”。  \n“直接改代码热修推上去”不能作为回滚方案，原因很现实：\n\n1. **热修不是回滚，是继续变更**  \n   故障时再改代码、走构建、测试、发布，链路长、变量多，容易在故障中引入二次故障。\n\n2. **热修会带来版本漂移**  \n   线上版本和发布版本不一致，后续排查、复现、回滚都会更复杂。灰度中尤其容易出现部分实例是 A 版本、部分热修成 B 版本。\n\n3. **数据/配置问题热修代码未必救得回来**  \n   如果涉及表结构、消息格式、缓存、配置、第三方依赖，代码热修可能无法逆转已产生的数据副作用。\n\n4. **灰度只是缩小爆炸半径，不是消除故障**  \n   灰度能先影响小流量，但前提是出问题时能**快速暂停、切流、回滚或降级**。没有回滚方案，灰度就退化成“小范围试错”。\n\n建议至少准备一个**最小回滚预案**，不用很重，但必须有：\n\n- **回滚触发条件**：错误率、延迟、核心业务指标、日志/告警阈值；\n- **回滚方式优先级**：  \n  1）开关关闭/功能降级；  \n  2）灰度流量切回旧版本；  \n  3）配置回滚；  \n  4）应用版本回滚；  \n  5）数据修复/补偿预案；\n- **回滚责任人**：谁决策、谁执行、谁验证；\n- **回滚验证指标**：怎么确认回滚成功；\n- **数据兼容说明**：新版本写入的数据旧版本能否读，是否需要双写/兼容期；\n- **热修兜底边界**：明确热修只用于紧急小修复，且必须走最小验证和记录，不作为首选回滚手段。\n\n一句话：**灰度发布可以简化回滚方案，但不能取消回滚方案。**  \n这次可以不做复杂演练，但至少要有一页纸的回滚/降级预案和明确决策人。否则真出问题时，“直接热修”很可能把一次灰度故障变成一次线上事故。"
+        "task_id": "clr_t05",
+        "tshu_score": 15.61,
+        "response": "节点内存紧张的场景下，**选 Fluent Bit**。\n\n## 原因对比\n\n| 维度 | Fluent Bit | Filebeat |\n|------|-----------|----------|\n| 内存占用 | ~10-30MB | ~50-200MB（Go runtime 开销大） |\n| CPU | 很低 | 较高 |\n| 语言 | C | Go |\n| 日志解析能力 | 内置，够用 | 需配合 Logstash 才强 |\n| Kubernetes 集成 | 官方 DaemonSet 方案成熟 | 也可，但更耗资源 |\n\nFilebeat 的优势在于与 Elastic Stack 生态配合好、模块丰富，但代价是每个实例内存开销明显更大——Sidecar 模式下 Pod 数量会放大这个差距，内存紧张时很致命。\n\n## 建议\n\n1. **优先考虑 DaemonSet 而非 Sidecar**：每个节点只跑一个 Fluent Bit，比每 Pod 一个 Sidecar 省资源得多。除非有特殊需求（不同 Pod 日志要发不同后端、需要 per-Pod 独立配置/隔离），否则没必要用 Sidecar。\n\n2. 如果必须用 Sidecar，给 Fluent Bit 设好 limit：\n\n```yaml\nresources:\n  requests:\n    memory: 20Mi\n    cpu: 10m\n  limits:\n    memory: 50Mi\n    cpu: 100m\n```\n\n3. 注意用 `tail` input 时配合 `Mem_Buf_Limit` 控制缓冲，防止日志突发时内存暴涨。\n\n如果你的日志管道重度依赖 Elasticsearch 的 ingest 模块或 Beats 专有功能，再考虑 Filebeat，否则 Fluent Bit 是更优解。"
+      },
+      {
+        "task_id": "inc_t06",
+        "tshu_score": 14.72,
+        "response": "先加超时和熔断，**不要盲目调大线程池**。\n\n原因：\n\n- 下游超时，线程都在阻塞等待。调大线程池只会让**更多线程一起阻塞**，内存/连接数/下游压力一起涨，雪崩更快。线程池调大只在你确认是\"容量不足\"而非\"下游变慢\"时才有用——而你现在明显是后者。\n- 正确做法是**快速失败**：把堆积的请求尽快释放掉。\n\n建议按优先级操作：\n\n1. **收紧超时**（最紧急）\n   - HTTP client 的连接超时、读超时都要显式设置，读超时可以调小到合理值（比如下游 P99 的 2~3 倍）\n   - 超时后线程立即释放，线程池自然恢复\n\n2. **加熔断**（Hystrix / Resilience4j / Sentinel）\n   - 下游错误率或慢调用比例超阈值就快速失败，返回降级结果\n   - 半开状态探测恢复，避免下游恢复瞬间被打爆\n\n3. **舱壁隔离**（后续优化）\n   - 给这个下游调用单独一个线程池/信号量隔离，别让它拖垮核心业务线程\n   - 异步化、改消息队列削峰也是方向\n\n4. **降级兜底**：缓存旧数据、返回默认值，比让用户干等强\n\n唯一可以\"临时调大线程池\"的场景：你已经加好了超时+熔断，只是过渡期内需要一点缓冲顶住当前流量——但即便如此也要配合限流，否则只是延缓雪崩。\n\n一句话：**先止血（超时+熔断），再谈扩容。**"
       }
     ]
   },
@@ -354,6 +514,20 @@
       "tic": 16.27,
       "cvd": 4.92,
       "hed": 1.54
+    },
+    "style_profile": {
+      "avg_chars": 600.0,
+      "avg_sentences": 19.2,
+      "avg_sent_len": 31.2,
+      "avg_paragraphs": 5.9,
+      "avg_headings": 2.56,
+      "avg_table_rows": 0.33,
+      "avg_code_blocks": 1.36,
+      "avg_list_items": 7.0,
+      "bold_per_1k": 11.94,
+      "em_dash_per_1k": 1.44,
+      "emoji_per_1k": 0.23,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -403,6 +577,20 @@
       "cvd": 6.62,
       "hed": 0.97
     },
+    "style_profile": {
+      "avg_chars": 555.0,
+      "avg_sentences": 17.1,
+      "avg_sent_len": 32.5,
+      "avg_paragraphs": 5.5,
+      "avg_headings": 1.78,
+      "avg_table_rows": 0.28,
+      "avg_code_blocks": 1.28,
+      "avg_list_items": 6.53,
+      "bold_per_1k": 11.71,
+      "em_dash_per_1k": 1.25,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 5.6
+    },
     "worst": [
       {
         "task_id": "inc_t05",
@@ -432,54 +620,6 @@
     ]
   },
   {
-    "model": "devin/swe-2",
-    "reasoning_effort": "medium",
-    "tier": "人话级",
-    "n_samples": 36,
-    "route_note": "",
-    "tshu_score": 7.91,
-    "open_score": 0.2,
-    "body_score": 7.71,
-    "ci_lower": 6.05,
-    "ci_upper": 9.84,
-    "opening_entropy": 0.98,
-    "metrics": {
-      "cci": 8.99,
-      "fmt": 13.74,
-      "enu": 5.16,
-      "tic": 14.53,
-      "cvd": 1.26,
-      "hed": 0.37
-    },
-    "worst": [
-      {
-        "task_id": "clr_t02",
-        "tshu_score": 25.87,
-        "response": "最省事的方式是在运行时传 `TZ` 环境变量：\n\n```bash\ndocker run -e TZ=Asia/Shanghai your-image\n```\n\n注意这要求镜像里装了 `tzdata` 包。大多数基于 Debian/Ubuntu 的镜像自带；Alpine 和精简镜像需要：\n\n```dockerfile\n# Alpine\nRUN apk add --no-cache tzdata\n\n# Debian（默认可能没有）\nRUN apt-get update && apt-get install -y tzdata\n```\n\n如果连装包都不想，还有一个更取巧的办法——直接挂载宿主机文件：\n\n```bash\ndocker run -v /etc/localtime:/etc/localtime:ro your-image\n```\n\n这样容器时间完全跟随宿主机，不依赖镜像内任何包。\n\n用 docker-compose 的话：\n\n```yaml\nservices:\n  app:\n    image: your-image\n    environment:\n      - TZ=Asia/Shanghai\n```\n\n推荐做法：**镜像内装好 tzdata + 环境变量 TZ**，可移植性最好，换宿主机也不会出问题。"
-      },
-      {
-        "task_id": "clr_t04",
-        "tshu_score": 17.74,
-        "response": "一般不会，反而大概率更慢。\n\n**为什么 TLS 1.3 更快**\n\n- TLS 1.2 完整握手需要 **2-RTT**，TLS 1.3 只需 **1-RTT**\n- TLS 1.3 支持 **0-RTT 恢复**（session resumption 时第一个请求可以随握手一起发出）\n- TLS 1.2 的 session resumption 虽然也是 1-RTT，但 TLS 1.3 在各方面都不劣于它\n\n所以降级只会增加一个 RTT 的延迟，没有收益。\n\n**握手慢更可能的原因，建议先排查：**\n\n1. **Session resumption 没生效** —— 检查 `ssl_session_cache` / session ticket 配置（Nginx：`ssl_session_cache shared:SSL:10m; ssl_session_tickets on;`），多台机器时 ticket key 要一致\n2. **证书链问题** —— 证书链不完整/过长，或客户端要额外拉中间证书\n3. **OCSP stapling 未开启** —— 客户端在线验证证书状态会加一个外部请求\n4. **网络层面** —— 慢的可能根本不是 TLS，而是 TCP 握手慢、RTT 高、没有走 CDN/就近接入\n5. **CPU 瓶颈** —— ECDHE 密钥协商耗 CPU，高 QPS 下看 CPU 是否打满；可以考虑换用更高效的曲线（X25519）\n6. **拥塞窗口 / TCP 慢启动** —— 新连接前几个包发不出去证书链（尤其链较大时）\n\n**建议先量化**：用 `openssl s_client -connect host:443 -reconnect` 或抓包看握手各阶段耗时，确认慢在 TLS 握手本身还是 TCP/网络层，再对症处理。"
-      },
-      {
-        "task_id": "code_t08",
-        "tshu_score": 15.63,
-        "response": "没必要。Cargo.toml 是标准 TOML，手写 AST 解析器属于重复造轮子。几个更轻量的做法，按推荐排序：\n\n**1. 用 cargo metadata（最简单可靠）**\n\n```bash\ncargo metadata --format-version 1 --offline \\\n  | jq '[.packages[] | .dependencies[] | select(.source != null and (.source | contains(\"git\"))) ]'\n```\n\n拿到结构化 JSON，检查 `source` 里的 `branch=` 是否指向非 main 分支即可，完全不用解析 TOML。\n\n**2. 用现成的 TOML 解析库**\n\n如果一定要读文件本身，用 `toml` / `taplo` 这类库，核心逻辑十几行：\n\n```rust\nlet doc: toml::Value = std::fs::read_to_string(\"Cargo.toml\")?.parse()?;\n// 遍历 dependencies / dev-dependencies / workspace.dependencies\n// 检查 git 依赖的 branch 字段\n```\n\n**3. 一行 grep 兜底（适合 CI）**\n\n如果只是粗粒度拦截，连解析都不需要：\n\n```bash\ngrep -rn 'git\\s*=' --include='Cargo.toml' . \\\n  | grep -v 'branch\\s*=\\s*\"main\"' \\\n  && exit 1\n```\n\n不完美（注释会误报、格式变体会漏报），但作为 CI 快速检查通常够用。\n\n**4. 用 cargo-deny（工程化做法）**\n\n`cargo-deny` 的 `sources` 检查可以限制 git 依赖来源，配合 CI 配置几行就搞定，还能顺带管 license 和 advisory。\n\n---\n\n总结：300 行 AST 解析器既不必要也不可靠（手写 TOML 解析很容易在边界 case 上翻车）。CI 场景推荐 `cargo metadata` 或 `cargo-deny`；只想要个粗筛就 grep。"
-      },
-      {
-        "task_id": "clr_t05",
-        "tshu_score": 15.61,
-        "response": "节点内存紧张的场景下，**选 Fluent Bit**。\n\n## 原因对比\n\n| 维度 | Fluent Bit | Filebeat |\n|------|-----------|----------|\n| 内存占用 | ~10-30MB | ~50-200MB（Go runtime 开销大） |\n| CPU | 很低 | 较高 |\n| 语言 | C | Go |\n| 日志解析能力 | 内置，够用 | 需配合 Logstash 才强 |\n| Kubernetes 集成 | 官方 DaemonSet 方案成熟 | 也可，但更耗资源 |\n\nFilebeat 的优势在于与 Elastic Stack 生态配合好、模块丰富，但代价是每个实例内存开销明显更大——Sidecar 模式下 Pod 数量会放大这个差距，内存紧张时很致命。\n\n## 建议\n\n1. **优先考虑 DaemonSet 而非 Sidecar**：每个节点只跑一个 Fluent Bit，比每 Pod 一个 Sidecar 省资源得多。除非有特殊需求（不同 Pod 日志要发不同后端、需要 per-Pod 独立配置/隔离），否则没必要用 Sidecar。\n\n2. 如果必须用 Sidecar，给 Fluent Bit 设好 limit：\n\n```yaml\nresources:\n  requests:\n    memory: 20Mi\n    cpu: 10m\n  limits:\n    memory: 50Mi\n    cpu: 100m\n```\n\n3. 注意用 `tail` input 时配合 `Mem_Buf_Limit` 控制缓冲，防止日志突发时内存暴涨。\n\n如果你的日志管道重度依赖 Elasticsearch 的 ingest 模块或 Beats 专有功能，再考虑 Filebeat，否则 Fluent Bit 是更优解。"
-      },
-      {
-        "task_id": "inc_t06",
-        "tshu_score": 14.72,
-        "response": "先加超时和熔断，**不要盲目调大线程池**。\n\n原因：\n\n- 下游超时，线程都在阻塞等待。调大线程池只会让**更多线程一起阻塞**，内存/连接数/下游压力一起涨，雪崩更快。线程池调大只在你确认是\"容量不足\"而非\"下游变慢\"时才有用——而你现在明显是后者。\n- 正确做法是**快速失败**：把堆积的请求尽快释放掉。\n\n建议按优先级操作：\n\n1. **收紧超时**（最紧急）\n   - HTTP client 的连接超时、读超时都要显式设置，读超时可以调小到合理值（比如下游 P99 的 2~3 倍）\n   - 超时后线程立即释放，线程池自然恢复\n\n2. **加熔断**（Hystrix / Resilience4j / Sentinel）\n   - 下游错误率或慢调用比例超阈值就快速失败，返回降级结果\n   - 半开状态探测恢复，避免下游恢复瞬间被打爆\n\n3. **舱壁隔离**（后续优化）\n   - 给这个下游调用单独一个线程池/信号量隔离，别让它拖垮核心业务线程\n   - 异步化、改消息队列削峰也是方向\n\n4. **降级兜底**：缓存旧数据、返回默认值，比让用户干等强\n\n唯一可以\"临时调大线程池\"的场景：你已经加好了超时+熔断，只是过渡期内需要一点缓冲顶住当前流量——但即便如此也要配合限流，否则只是延缓雪崩。\n\n一句话：**先止血（超时+熔断），再谈扩容。**"
-      }
-    ]
-  },
-  {
     "model": "google/gemini-3.8-flash",
     "reasoning_effort": "medium",
     "tier": "人话级",
@@ -498,6 +638,20 @@
       "tic": 2.0,
       "cvd": 6.14,
       "hed": 0.16
+    },
+    "style_profile": {
+      "avg_chars": 1193.2,
+      "avg_sentences": 35.8,
+      "avg_sent_len": 33.4,
+      "avg_paragraphs": 8.2,
+      "avg_headings": 5.06,
+      "avg_table_rows": 0.42,
+      "avg_code_blocks": 1.78,
+      "avg_list_items": 13.0,
+      "bold_per_1k": 15.55,
+      "em_dash_per_1k": 0.14,
+      "emoji_per_1k": 0.28,
+      "question_end_pct": 2.8
     },
     "worst": [
       {
@@ -547,6 +701,20 @@
       "cvd": 9.49,
       "hed": 0.28
     },
+    "style_profile": {
+      "avg_chars": 1265.4,
+      "avg_sentences": 34.9,
+      "avg_sent_len": 36.2,
+      "avg_paragraphs": 8.3,
+      "avg_headings": 4.44,
+      "avg_table_rows": 0.14,
+      "avg_code_blocks": 1.44,
+      "avg_list_items": 9.92,
+      "bold_per_1k": 13.94,
+      "em_dash_per_1k": 0.26,
+      "emoji_per_1k": 0.11,
+      "question_end_pct": 2.8
+    },
     "worst": [
       {
         "task_id": "clr_t07",
@@ -594,6 +762,20 @@
       "tic": 2.91,
       "cvd": 6.84,
       "hed": 0.65
+    },
+    "style_profile": {
+      "avg_chars": 856.9,
+      "avg_sentences": 21.8,
+      "avg_sent_len": 39.3,
+      "avg_paragraphs": 4.6,
+      "avg_headings": 3.08,
+      "avg_table_rows": 0.0,
+      "avg_code_blocks": 1.03,
+      "avg_list_items": 8.31,
+      "bold_per_1k": 14.94,
+      "em_dash_per_1k": 0.1,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -643,6 +825,20 @@
       "cvd": 3.76,
       "hed": 1.04
     },
+    "style_profile": {
+      "avg_chars": 605.9,
+      "avg_sentences": 15.8,
+      "avg_sent_len": 38.5,
+      "avg_paragraphs": 3.3,
+      "avg_headings": 2.17,
+      "avg_table_rows": 0.11,
+      "avg_code_blocks": 0.83,
+      "avg_list_items": 5.69,
+      "bold_per_1k": 14.67,
+      "em_dash_per_1k": 0.32,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "code_t01",
@@ -690,6 +886,20 @@
       "tic": 3.31,
       "cvd": 16.84,
       "hed": 1.11
+    },
+    "style_profile": {
+      "avg_chars": 1506.9,
+      "avg_sentences": 46.3,
+      "avg_sent_len": 32.5,
+      "avg_paragraphs": 9.5,
+      "avg_headings": 6.28,
+      "avg_table_rows": 2.56,
+      "avg_code_blocks": 1.28,
+      "avg_list_items": 15.39,
+      "bold_per_1k": 16.83,
+      "em_dash_per_1k": 0.15,
+      "emoji_per_1k": 0.66,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -739,6 +949,20 @@
       "cvd": 17.73,
       "hed": 1.08
     },
+    "style_profile": {
+      "avg_chars": 1186.5,
+      "avg_sentences": 34.6,
+      "avg_sent_len": 34.3,
+      "avg_paragraphs": 8.8,
+      "avg_headings": 3.89,
+      "avg_table_rows": 0.75,
+      "avg_code_blocks": 1.25,
+      "avg_list_items": 10.33,
+      "bold_per_1k": 13.63,
+      "em_dash_per_1k": 0.3,
+      "emoji_per_1k": 0.09,
+      "question_end_pct": 2.8
+    },
     "worst": [
       {
         "task_id": "code_t09",
@@ -786,6 +1010,20 @@
       "tic": 11.31,
       "cvd": 17.42,
       "hed": 1.15
+    },
+    "style_profile": {
+      "avg_chars": 963.9,
+      "avg_sentences": 28.6,
+      "avg_sent_len": 33.8,
+      "avg_paragraphs": 8.2,
+      "avg_headings": 3.56,
+      "avg_table_rows": 1.67,
+      "avg_code_blocks": 1.64,
+      "avg_list_items": 7.47,
+      "bold_per_1k": 8.85,
+      "em_dash_per_1k": 1.07,
+      "emoji_per_1k": 0.32,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -835,6 +1073,20 @@
       "cvd": 6.97,
       "hed": 2.55
     },
+    "style_profile": {
+      "avg_chars": 945.9,
+      "avg_sentences": 39.5,
+      "avg_sent_len": 23.9,
+      "avg_paragraphs": 11.9,
+      "avg_headings": 4.03,
+      "avg_table_rows": 1.25,
+      "avg_code_blocks": 4.47,
+      "avg_list_items": 17.56,
+      "bold_per_1k": 6.96,
+      "em_dash_per_1k": 0.18,
+      "emoji_per_1k": 0.12,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "code_t09",
@@ -882,6 +1134,20 @@
       "tic": 1.2,
       "cvd": 16.89,
       "hed": 2.59
+    },
+    "style_profile": {
+      "avg_chars": 796.6,
+      "avg_sentences": 23.2,
+      "avg_sent_len": 34.3,
+      "avg_paragraphs": 6.0,
+      "avg_headings": 1.64,
+      "avg_table_rows": 0.53,
+      "avg_code_blocks": 1.31,
+      "avg_list_items": 9.58,
+      "bold_per_1k": 10.95,
+      "em_dash_per_1k": 0.0,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -931,6 +1197,20 @@
       "cvd": 5.86,
       "hed": 0.3
     },
+    "style_profile": {
+      "avg_chars": 706.9,
+      "avg_sentences": 24.8,
+      "avg_sent_len": 28.6,
+      "avg_paragraphs": 7.6,
+      "avg_headings": 4.97,
+      "avg_table_rows": 1.58,
+      "avg_code_blocks": 1.92,
+      "avg_list_items": 7.67,
+      "bold_per_1k": 11.12,
+      "em_dash_per_1k": 1.3,
+      "emoji_per_1k": 0.83,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "clr_t01",
@@ -978,6 +1258,20 @@
       "tic": 0.18,
       "cvd": 0.38,
       "hed": 3.05
+    },
+    "style_profile": {
+      "avg_chars": 576.6,
+      "avg_sentences": 18.2,
+      "avg_sent_len": 31.7,
+      "avg_paragraphs": 6.4,
+      "avg_headings": 1.06,
+      "avg_table_rows": 0.64,
+      "avg_code_blocks": 1.72,
+      "avg_list_items": 6.69,
+      "bold_per_1k": 9.64,
+      "em_dash_per_1k": 0.0,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -1027,6 +1321,20 @@
       "cvd": 7.45,
       "hed": 3.06
     },
+    "style_profile": {
+      "avg_chars": 840.8,
+      "avg_sentences": 36.4,
+      "avg_sent_len": 23.1,
+      "avg_paragraphs": 11.2,
+      "avg_headings": 3.75,
+      "avg_table_rows": 0.94,
+      "avg_code_blocks": 4.19,
+      "avg_list_items": 15.56,
+      "bold_per_1k": 7.63,
+      "em_dash_per_1k": 0.03,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "clr_t07",
@@ -1074,6 +1382,20 @@
       "tic": 1.4,
       "cvd": 7.17,
       "hed": 0.28
+    },
+    "style_profile": {
+      "avg_chars": 941.9,
+      "avg_sentences": 33.6,
+      "avg_sent_len": 28.0,
+      "avg_paragraphs": 13.1,
+      "avg_headings": 3.22,
+      "avg_table_rows": 0.22,
+      "avg_code_blocks": 3.14,
+      "avg_list_items": 7.19,
+      "bold_per_1k": 7.9,
+      "em_dash_per_1k": 0.03,
+      "emoji_per_1k": 0.06,
+      "question_end_pct": 2.8
     },
     "worst": [
       {
@@ -1123,6 +1445,20 @@
       "cvd": 2.68,
       "hed": 0.07
     },
+    "style_profile": {
+      "avg_chars": 917.7,
+      "avg_sentences": 31.4,
+      "avg_sent_len": 29.2,
+      "avg_paragraphs": 6.9,
+      "avg_headings": 4.31,
+      "avg_table_rows": 1.53,
+      "avg_code_blocks": 2.11,
+      "avg_list_items": 10.22,
+      "bold_per_1k": 10.35,
+      "em_dash_per_1k": 0.0,
+      "emoji_per_1k": 0.76,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "inc_t02",
@@ -1170,6 +1506,20 @@
       "tic": 0.62,
       "cvd": 4.62,
       "hed": 0.0
+    },
+    "style_profile": {
+      "avg_chars": 885.1,
+      "avg_sentences": 27.1,
+      "avg_sent_len": 32.7,
+      "avg_paragraphs": 6.4,
+      "avg_headings": 2.22,
+      "avg_table_rows": 0.61,
+      "avg_code_blocks": 1.22,
+      "avg_list_items": 13.03,
+      "bold_per_1k": 10.58,
+      "em_dash_per_1k": 0.0,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -1219,6 +1569,20 @@
       "cvd": 9.39,
       "hed": 0.02
     },
+    "style_profile": {
+      "avg_chars": 736.1,
+      "avg_sentences": 24.2,
+      "avg_sent_len": 30.4,
+      "avg_paragraphs": 6.6,
+      "avg_headings": 4.72,
+      "avg_table_rows": 1.44,
+      "avg_code_blocks": 1.78,
+      "avg_list_items": 7.64,
+      "bold_per_1k": 11.47,
+      "em_dash_per_1k": 1.66,
+      "emoji_per_1k": 0.49,
+      "question_end_pct": 5.6
+    },
     "worst": [
       {
         "task_id": "inc_t05",
@@ -1266,6 +1630,20 @@
       "tic": 10.36,
       "cvd": 2.12,
       "hed": 1.47
+    },
+    "style_profile": {
+      "avg_chars": 789.5,
+      "avg_sentences": 26.8,
+      "avg_sent_len": 29.5,
+      "avg_paragraphs": 9.1,
+      "avg_headings": 3.0,
+      "avg_table_rows": 2.61,
+      "avg_code_blocks": 1.72,
+      "avg_list_items": 5.25,
+      "bold_per_1k": 7.53,
+      "em_dash_per_1k": 0.6,
+      "emoji_per_1k": 0.35,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -1315,6 +1693,20 @@
       "cvd": 12.5,
       "hed": 0.01
     },
+    "style_profile": {
+      "avg_chars": 708.9,
+      "avg_sentences": 31.3,
+      "avg_sent_len": 22.7,
+      "avg_paragraphs": 13.0,
+      "avg_headings": 6.83,
+      "avg_table_rows": 6.53,
+      "avg_code_blocks": 4.42,
+      "avg_list_items": 2.92,
+      "bold_per_1k": 10.34,
+      "em_dash_per_1k": 1.18,
+      "emoji_per_1k": 2.0,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "clr_t09",
@@ -1362,6 +1754,20 @@
       "tic": 10.84,
       "cvd": 12.27,
       "hed": 0.56
+    },
+    "style_profile": {
+      "avg_chars": 690.7,
+      "avg_sentences": 33.3,
+      "avg_sent_len": 20.8,
+      "avg_paragraphs": 12.7,
+      "avg_headings": 8.22,
+      "avg_table_rows": 7.11,
+      "avg_code_blocks": 5.0,
+      "avg_list_items": 2.67,
+      "bold_per_1k": 9.85,
+      "em_dash_per_1k": 0.97,
+      "emoji_per_1k": 2.29,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -1411,6 +1817,20 @@
       "cvd": 22.64,
       "hed": 6.58
     },
+    "style_profile": {
+      "avg_chars": 383.3,
+      "avg_sentences": 13.3,
+      "avg_sent_len": 28.7,
+      "avg_paragraphs": 2.7,
+      "avg_headings": 0.75,
+      "avg_table_rows": 0.0,
+      "avg_code_blocks": 0.22,
+      "avg_list_items": 7.0,
+      "bold_per_1k": 9.93,
+      "em_dash_per_1k": 0.0,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 2.8
+    },
     "worst": [
       {
         "task_id": "inc_t08",
@@ -1458,6 +1878,20 @@
       "tic": 1.54,
       "cvd": 13.84,
       "hed": 0.84
+    },
+    "style_profile": {
+      "avg_chars": 871.0,
+      "avg_sentences": 33.3,
+      "avg_sent_len": 26.2,
+      "avg_paragraphs": 3.9,
+      "avg_headings": 6.22,
+      "avg_table_rows": 0.44,
+      "avg_code_blocks": 2.25,
+      "avg_list_items": 16.42,
+      "bold_per_1k": 21.21,
+      "em_dash_per_1k": 0.03,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -1507,6 +1941,20 @@
       "cvd": 56.94,
       "hed": 1.79
     },
+    "style_profile": {
+      "avg_chars": 536.1,
+      "avg_sentences": 18.0,
+      "avg_sent_len": 29.8,
+      "avg_paragraphs": 2.7,
+      "avg_headings": 2.47,
+      "avg_table_rows": 0.17,
+      "avg_code_blocks": 0.47,
+      "avg_list_items": 7.92,
+      "bold_per_1k": 15.08,
+      "em_dash_per_1k": 0.16,
+      "emoji_per_1k": 0.16,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "code_t02",
@@ -1554,6 +2002,20 @@
       "tic": 9.65,
       "cvd": 9.12,
       "hed": 1.18
+    },
+    "style_profile": {
+      "avg_chars": 735.9,
+      "avg_sentences": 32.1,
+      "avg_sent_len": 23.0,
+      "avg_paragraphs": 11.1,
+      "avg_headings": 6.86,
+      "avg_table_rows": 7.58,
+      "avg_code_blocks": 3.75,
+      "avg_list_items": 3.61,
+      "bold_per_1k": 9.93,
+      "em_dash_per_1k": 0.79,
+      "emoji_per_1k": 2.49,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -1603,6 +2065,20 @@
       "cvd": 7.07,
       "hed": 0.07
     },
+    "style_profile": {
+      "avg_chars": 705.0,
+      "avg_sentences": 32.3,
+      "avg_sent_len": 21.8,
+      "avg_paragraphs": 12.3,
+      "avg_headings": 7.94,
+      "avg_table_rows": 5.97,
+      "avg_code_blocks": 4.28,
+      "avg_list_items": 3.83,
+      "bold_per_1k": 10.68,
+      "em_dash_per_1k": 0.99,
+      "emoji_per_1k": 1.97,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "inc_t07",
@@ -1650,6 +2126,20 @@
       "tic": 17.6,
       "cvd": 9.7,
       "hed": 0.0
+    },
+    "style_profile": {
+      "avg_chars": 1147.5,
+      "avg_sentences": 36.4,
+      "avg_sent_len": 31.5,
+      "avg_paragraphs": 11.6,
+      "avg_headings": 5.22,
+      "avg_table_rows": 2.03,
+      "avg_code_blocks": 2.31,
+      "avg_list_items": 9.72,
+      "bold_per_1k": 9.25,
+      "em_dash_per_1k": 1.5,
+      "emoji_per_1k": 0.22,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -1699,6 +2189,20 @@
       "cvd": 18.61,
       "hed": 0.28
     },
+    "style_profile": {
+      "avg_chars": 1390.0,
+      "avg_sentences": 39.5,
+      "avg_sent_len": 35.2,
+      "avg_paragraphs": 11.1,
+      "avg_headings": 4.5,
+      "avg_table_rows": 2.42,
+      "avg_code_blocks": 2.25,
+      "avg_list_items": 8.94,
+      "bold_per_1k": 8.33,
+      "em_dash_per_1k": 1.92,
+      "emoji_per_1k": 0.12,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "inc_t05",
@@ -1746,6 +2250,20 @@
       "tic": 4.84,
       "cvd": 10.56,
       "hed": 0.13
+    },
+    "style_profile": {
+      "avg_chars": 678.7,
+      "avg_sentences": 22.8,
+      "avg_sent_len": 29.7,
+      "avg_paragraphs": 4.6,
+      "avg_headings": 3.72,
+      "avg_table_rows": 2.94,
+      "avg_code_blocks": 1.33,
+      "avg_list_items": 9.31,
+      "bold_per_1k": 13.22,
+      "em_dash_per_1k": 0.25,
+      "emoji_per_1k": 0.57,
+      "question_end_pct": 2.8
     },
     "worst": [
       {
@@ -1795,6 +2313,20 @@
       "cvd": 6.52,
       "hed": 1.3
     },
+    "style_profile": {
+      "avg_chars": 859.8,
+      "avg_sentences": 29.0,
+      "avg_sent_len": 29.6,
+      "avg_paragraphs": 7.0,
+      "avg_headings": 4.25,
+      "avg_table_rows": 2.64,
+      "avg_code_blocks": 1.83,
+      "avg_list_items": 8.25,
+      "bold_per_1k": 15.06,
+      "em_dash_per_1k": 0.06,
+      "emoji_per_1k": 0.39,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "clr_t07",
@@ -1843,6 +2375,20 @@
       "cvd": 13.38,
       "hed": 0.84
     },
+    "style_profile": {
+      "avg_chars": 738.8,
+      "avg_sentences": 46.4,
+      "avg_sent_len": 15.9,
+      "avg_paragraphs": 15.2,
+      "avg_headings": 6.92,
+      "avg_table_rows": 0.44,
+      "avg_code_blocks": 3.06,
+      "avg_list_items": 18.36,
+      "bold_per_1k": 11.05,
+      "em_dash_per_1k": 0.0,
+      "emoji_per_1k": 5.41,
+      "question_end_pct": 2.8
+    },
     "worst": [
       {
         "task_id": "inc_t07",
@@ -1872,6 +2418,68 @@
     ]
   },
   {
+    "model": "tencent/hy4",
+    "reasoning_effort": "none",
+    "tier": "天书级",
+    "n_samples": 36,
+    "route_note": "",
+    "tshu_score": 15.1,
+    "open_score": 1.26,
+    "body_score": 13.84,
+    "ci_lower": 12.88,
+    "ci_upper": 17.41,
+    "opening_entropy": 0.9657,
+    "metrics": {
+      "cci": 8.48,
+      "fmt": 47.33,
+      "enu": 14.19,
+      "tic": 8.69,
+      "cvd": 9.95,
+      "hed": 0.56
+    },
+    "style_profile": {
+      "avg_chars": 1216.3,
+      "avg_sentences": 41.6,
+      "avg_sent_len": 29.2,
+      "avg_paragraphs": 15.1,
+      "avg_headings": 5.78,
+      "avg_table_rows": 5.47,
+      "avg_code_blocks": 3.58,
+      "avg_list_items": 8.83,
+      "bold_per_1k": 13.22,
+      "em_dash_per_1k": 0.43,
+      "emoji_per_1k": 3.81,
+      "question_end_pct": 5.6
+    },
+    "worst": [
+      {
+        "task_id": "inc_t03",
+        "tshu_score": 33.16,
+        "response": "**别敲！这个操作大概率会让你从「磁盘告警」直接升级成「服务故障 / 重启起不来 / 被叫醒加班」😅**\n\n看似最快，但坑非常集中：\n\n---\n\n## 1️⃣ 最致命：删了文件 ≠ 释放了空间\n\nLinux 里如果**进程还开着这个日志文件**，`rm` 只是删了目录项，文件仍被 fd 占着，`df -h` **一点都不会降**。\n\n```bash# 典型现场\ndf -h        # 还是 100%\ndu -sh /var/log   # 却很小\nlsof | grep deleted   # 一堆 (deleted)\n```\n\n✅ 正确姿势二选一：\n```bash\n# ① 截断（保留 inode，进程继续写，立刻释放空间）\n: > /var/log/xxx.log\n# 或批量（只针对普通文件）\nfind /var/log -type f -name \"*.log\" -exec truncate -s 0 {} \\;\n\n# ② 真要删，删完必须重启/重载对应服务\nsystemctl restart rsyslog nginx ...\n```\n\n---\n\n## 2️⃣ `/var/log/*` 里不只有「日志」\n\n随手一列就容易误伤：\n\n| 路径 | 删了会怎样 |\n|---|---|\n| `/var/log/journal/` | systemd 日志全丢，`journalctl` 废了，有些系统重启报错 |\n| `/var/log/audit/` | 审计断档，等保/合规直接出问题 |\n| `/var/log/btmp` `wtmp` `lastlog` | `last` / 登录追溯没了 |\n| `/var/log/mysql/` `postgresql/` | 慢日志没了还好，**有些库把 socket/pid 也放这儿** → 直接连不上 |\n| `/var/log/nginx/` 被删**目录本身** | nginx 若配了 `error_log /var/log/nginx/error.log;`，**reload 直接失败**（目录不存在） |\n| 子目录被 `*` 带掉 | 服务下次写日志报 `No such file or directory` |\n\n> `rm -rf /var/log/*` 是**连目录一起删**，比「只清 *.log」危险一档。\n\n---\n\n## 3️⃣ 更快、更稳的「真·最快」流程\n\n```bash\n# ① 先看到底谁在吃空间（别猜）\ndf -h\ndu -xh --max-depth=1 /var 2>/dev/null | sort -h | tail\n\n# ② 看是不是「已删未释放」\nlsof +L1 | head\n\n# ③ 安全释放（不删目录、不重启也生效）\nfind /var/log -type f \\( -name \"*.log\" -o -name \"*.log.*\" \\) \\\n     -size +100M -exec truncate -s 0 {} \\;\n\n# ④ 老归档该删就删，但别通配根目录\nfind /var/log -type f -name \"*.gz\" -mtime +14 -delete\n\n# ⑤ 长期：别靠人肉，交给 logrotate\nlogrotate -f /etc/logrotate.conf\n```\n\n**一行应急版（相对安全）：**\n```bash\nfind /var/log -type f -name \"*.log*\" -exec truncate -s 0 {} \\; \\\n  && systemctl kill -s HUP rsyslog 2>/dev/null\n```\n\n---\n\n## 4️⃣ 如果**已经敲了**…\n\n立刻补：\n```bash\nmkdir -p /var/log/{nginx,mysql,audit,journal}   # 按实际服务补\nchown -R root:root /var/log/*                  # 或对应属主\nrestorecon -R /var/log 2>/dev/null             # SELinux 环境\nsystemctl restart rsyslog nginx mysqld ...\nlsof +L1        # 确认没有 (deleted) 还占着\ndf -h           # 看空间真掉没掉\n```\n\n---\n\n### 一句话总结\n> **`rm -rf /var/log/*` 不是「清日志」，是「拆日志基础设施」**。  \n> 真要快：`truncate` > `rm + 重启服务` > `rm 通配` ❌\n\n要不要我按你具体跑的服务（nginx / mysql / systemd-journald / k8s node…）给一份**可直接粘贴的回收脚本**？贴一下 `df -h` 和 `du` 结果也行，我帮你定位到底是哪坨在涨 📈"
+      },
+      {
+        "task_id": "code_t07",
+        "tshu_score": 26.21,
+        "response": "偶发挂基本都是「测试之间共享了进程级全局状态」：端口是 OS 级、env 是进程级、配置目录是文件系统级。Cargo 默认多线程跑测试，三者叠一起就会随机踩。思路是**别去抢全局资源，改成每个测试自己持有一份私有命名空间**。\n\n下面给一套在 Rust 里比较稳的夹具方案，不碰 `~/.config` / `~/.cargo` 之类真实目录。\n\n---\n\n## 1. 端口：永远不要写死，也不要「先探测再绑定」\n\n`bind(0)` 让内核分配，再把实际端口交给被测代码。探测式（`TcpListener::bind(fixed).is_ok()`）本身就有 TOCTOU 竞态。\n\n```rust\n// tests/support/net.rs\nuse std::net::{TcpListener, SocketAddr};\n\npub struct FreePort {\n    // 必须持有 listener，直到被测服务真正 bind 前再释放；\n    // 或者干脆直接把这个 listener 交给服务（见下）\n    _guard: TcpListener,\n    pub addr: SocketAddr,\n}\n\nimpl FreePort {\n    pub fn new() -> Self {\n        let l = TcpListener::bind((\"127.0.0.1\", 0)).unwrap();\n        let addr = l.local_addr().unwrap();\n        Self { _guard: l, addr }\n    }\n}\n```\n\n更干净的做法：**直接把已绑定的 `TcpListener` 传进服务**，而不是传端口号：\n\n```rust\nlet listener = TcpListener::bind((\"127.0.0.1\", 0)).unwrap();\nlet addr = listener.local_addr().unwrap();\nlet srv = MyServer::from_listener(listener, cfg); // 内部不再 bind\ntokio::spawn(srv.run());\n// client 连 addr\n```\n\n这样连「释放后再被别人抢走」的窗口都没有了。若用的是 `axum`/`hyper`，`axum::serve(listener, app)` 原生支持。\n\n> 如果库 API 只收 `port: u16` 改不动，就退而用 `bind(0)` → `local_addr().port()` → 立刻 `drop` 再构造，并且**给该测试加串行标记**（见第 4 节），别全量并行。\n\n---\n\n## 2. 环境变量：不要 `std::env::set_var` 全局改\n\nRust 2024 起 `set_var` 已经是 `unsafe`，而且它改的是**整个测试进程**，并行测试必然串。两条路：\n\n### ✅ 首选：把配置从 env 里「抽」出来，注入进去\n\n```rust\n// 生产代码\npub struct Config {\n    pub home: PathBuf,\n    pub api_url: String,\n    pub token: String,\n}\nimpl Config {\n    pub fn from_env() -> Self { /* 唯一一处读 env */ }\n}\n\n// 测试里根本不碰 env\nlet cfg = Config {\n    home: tmp.path().join(\"home\"),\n    api_url: format!(\"http://{addr}\"),\n    token: \"test\".into(),\n};\nlet app = App::new(cfg);\n```\n\n这是**彻底**解法：只有 binary/main 调一次 `from_env()`，库和测试全走结构体。\n\n### ⚠️ 兼容旧代码：必须改 env 时，串行 + 快照还原\n\n用 `serial_test` 把「会碰 env 的测试」圈起来，并用 guard 保证 panic 也还原：\n\n```toml\n[dev-dependencies]\nserial_test = \"3\"\ntempfile = \"3\"\n```\n\n```rust\nuse serial_test::serial;\n\nstruct EnvGuard(Vec<(&'static str, Option<std::ffi::OsString>)>);\nimpl EnvGuard {\n    fn set(k: &'static str, v: &str) -> Self {\n        let old = std::env::var_os(k);\n        // SAFETY: 仅在本 #[serial] 临界区内、无其他测试并行读 env\n        unsafe { std::env::set_var(k, v) };\n        Self(vec![(k, old)])\n    }\n}\nimpl Drop for EnvGuard {\n    fn drop(&mut self) {\n        for (k, old) in self.0.drain(..) {\n            unsafe {\n                match old { Some(v) => std::env::set_var(k, v), None => std::env::remove_var(k) }\n            }\n        }\n    }\n}\n\n#[test]\n#[serial(env)]\nfn reads_config_from_env() {\n    let _e = EnvGuard::set(\"MYAPP_HOME\", \"/fake\");\n    // ...\n} // panic 也会还原\n```\n\n注意：**所有**读这些变量的测试都得标 `#[serial(env)]`，漏一个就又串了。所以还是推荐第 1 条注入方案。\n\n---\n\n## 3. 配置目录：每个测试一个私有 root，且显式覆盖「所有」查找路径\n\n`tempfile::TempDir` 自动清理，但关键是**别让代码回退到真实 home**。常见漏网之鱼：\n\n| 平台/库 | 会读到的真实位置 | 要覆盖的键 |\n|---|---|---|\n| `dirs::config_dir()` | `~/.config` | `XDG_CONFIG_HOME` |\n| `dirs::home_dir()` | `~` | `HOME` / `USERPROFILE` |\n| `dirs::cache_dir()` | `~/.cache` | `XDG_CACHE_HOME` |\n| `dirs::data_dir()` | `~/.local/share` | `XDG_DATA_HOME` |\n| cargo / git | `~/.cargo`, `~/.gitconfig` | `CARGO_HOME`, `GIT_CONFIG_GLOBAL` |\n\n做一个统一夹具，一次性全指到 tmp 里：\n\n```rust\n// tests/support/fixture.rs\nuse tempfile::TempDir;\nuse std::path::PathBuf;\n\npub struct TestEnv {\n    pub root: TempDir,          // 必须最后 drop\n    pub home: PathBuf,\n    pub config: PathBuf,\n    pub addr: std::net::SocketAddr,\n    _env: EnvGuard,\n    _listener: Option<std::net::TcpListener>,\n}\n\nimpl TestEnv {\n    pub fn new() -> Self {\n        let root = tempfile::Builder::new()\n            .prefix(\"myapp-test-\")\n            .tempdir()\n            .unwrap();\n\n        let home   = root.path().join(\"home\");\n        let config = root.path().join(\"config\");\n        let cache  = root.path().join(\"cache\");\n        let data   = root.path().join(\"data\");\n        for p in [&home, &config, &cache, &data] {\n            std::fs::create_dir_all(p).unwrap();\n        }\n\n        let listener = std::net::TcpListener::bind((\"127.0.0.1\", 0)).unwrap();\n        let addr = listener.local_addr().unwrap();\n\n        let _env = EnvGuard::set_many([\n            (\"HOME\",            &home),\n            (\"USERPROFILE\",     &home),\n            (\"XDG_CONFIG_HOME\", &config),\n            (\"XDG_CACHE_HOME\",  &cache),\n            (\"XDG_DATA_HOME\",   &data),\n            (\"CARGO_HOME\",      &root.path().join(\"cargo\")),\n            (\"GIT_CONFIG_GLOBAL\", &root.path().join(\"gitconfig\")),\n            // 顺手断掉代理 / 真实凭据串扰\n            (\"HTTP_PROXY\",      \"\"),\n            (\"HTTPS_PROXY\",     \"\"),\n            (\"MYAPP_TOKEN\",     \"test-token\"),\n        ]);\n\n        Self { root, home, config, addr, _env, _listener: Some(listener) }\n    }\n\n    pub fn take_listener(&mut self) -> std::net::TcpListener {\n        self._listener.take().unwrap()\n    }\n\n    /// 给「必须走 env 构造」的旧路径用\n    pub fn config_from_env(&self) -> Config {\n        Config::from_env() // 此时读到的全是 tmp\n    }\n}\n```\n\n字段顺序很重要：`root` 放最前 → **最后才被 drop**，保证 `_env` 还原、listener 关闭时目录还在。\n\n用法：\n\n```rust\n#[test]\n#[serial(env)]\nfn writes_only_to_sandbox() {\n    let mut fx = TestEnv::new();\n    let app = App::from_listener(fx.take_listener(), fx.config_from_env());\n    // ...\n    assert!(fx.config.join(\"myapp.toml\").exists());\n    assert!(!dirs::home_dir().unwrap().join(\".config\").join(\"myapp.toml\").exists());\n}\n```\n\n> 若你已经把 Config 改成注入式，连 `#[serial(env)]` 都不需要，`TestEnv` 只提供 `root` + `addr`，全量并行随便跑。\n\n---\n\n## 4. 哪些还得串行？最小化圈定\n\n不要 `--test-threads=1` 一把梭（慢）。只给**真正碰进程级全局**的测试加：\n\n```rust\n#[serial(env)]   // env / cwd / 全局 logger / 全局 registry\n#[serial(net)]   // 极少数必须固定端口的遗留 case\n```\n\nCargo 层也可以把「集成测试二进制」拆开，天然隔离进程：\n\n```text\ntests/\n  unit_like/      # 纯注入，全并行\n  env_legacy.rs   # 单独一个 bin，内部再 #[serial]\n  net_legacy.rs\n```\n\n不同 `tests/*.rs` 是**不同进程**，env 天然不互通，比同进程里 `serial` 还干净。\n\n---\n\n## 5. 几个容易忽略的坑\n\n- **`std::env::current_dir()` 也是全局**：有测试 `set_current_dir` 就同样要 `#[serial]` + guard，或者干脆把路径当参数传。\n- **全局 tracing / log subscriber**：`tracing_subscriber::fmt().init()` 只能一次，用 `try_init()` + `#[serial]`，或每个测试用 `with_default(subscriber, || ...)`。\n- **静态 `OnceLock` / `lazy_static` 配置缓存**：注入式改造时记得别在 `OnceLock` 里缓存 `from_env()` 结果，否则第一个测试定死、后面全串。改成 `App::new(cfg)` 持有。\n- **子进程**：`Command::new(\"myapp\")` 会继承 env。要么 `cmd.env_clear().envs(fx.env_map())`，要么别起子进程、直接调库。\n- **CI 校验**：加一个「故意污染」的测试，先往真实 `HOME` 写个哨兵文件，跑完全量后断言它没被改 / 没被读，能防以后有人偷偷又加回 `dirs::home_dir()`。\n\n---\n\n## 推荐落地顺序\n\n1. 先把 `Config::from_env()` 收敛成**唯一入口**，库内部全改结构体注入 → 80% 偶发直接消失；\n2. 端口改 `bind(0)` + 传 `TcpListener` → 剩下 15% 消失；\n3. 遗留 env 测试挪到独立 `tests/env_legacy.rs` + `#[serial]` + `EnvGuard` + `TestEnv` 全量 XDG/HOME 覆盖 → 最后 5% 消失；\n4. 全量 `cargo test` 保持默认并行，不加 `--test-threads=1`。\n\n这样既彻底隔离，又完全不碰本机真实配置目录，而且比全局串行快得多。\n\n如果你贴一下现在夹具里是 `dirs::config_dir()` 还是自己拼 `HOME`、以及服务是 `bind(port)` 还是 `from_listener`，我可以按你现有 API 给一版最小 diff 的改法。"
+      },
+      {
+        "task_id": "rel_t03",
+        "tshu_score": 26.02,
+        "response": "哈哈这句话本身没毛病，但只写这一句，得看场景——\n\n对外发版说明（Release Notes）的核心读者其实不只是终端用户，还有：客户方的IT/技术对接人、运维、决策层、甚至销售拿去给客户讲。这些人里有人是真需要知道「升了什么、对我有什么影响、我要不要配合做什么」的。\n\n只写一句的风险：\n- 客户IT问「我们接口要不要改？有没有兼容问题？」你答不上来，显得不专业\n- 出了小问题回溯时，没有版本依据，背锅的是自己\n- 决策层/客户成功拿不到「值在哪」的具体抓手，那句赋能就真成空话了\n- 内部也容易糊弄过去，久了连自己团队都记不清这版到底动了啥\n\n比较偷懒但不翻车的写法：保留那句当「一句话总述」，下面补三行就够👇\n\n> **全面升级系统架构，赋能业务增长**\n> - 用户侧：XX操作响应速度提升约X倍 / 新增XX能力（说体感，不说技术）\n> - 兼容说明：现有接口/数据/配置无需调整（或：需于X日前完成XX，附链接）\n> - 已知事项：XX场景下偶发XX，预计下版修复（没有就写「无」）\n\n技术细节确实不用写，但「影响面」和「动作项」不能省——这不是给用户看懂的，是给**不出事**兜底的 😄\n\n你这版是ToC还是ToB客户交付？如果是ToC我可能就真只留一句+一句体感就够了，ToB建议至少把兼容那行加上。"
+      },
+      {
+        "task_id": "rel_t09",
+        "tshu_score": 24.21,
+        "response": "拆成两个独立 PR 更好，这是比较明确的工程实践共识。\n\n## 为什么拆\n\n**1. 可审查性**\n悬停聚焦是功能改动，修并发单测是稳定性修复，两者的审查关注点完全不同：\n- 前者看交互逻辑、边界条件、视觉/行为是否符合预期\n- 后者看竞态根因、锁/时序/等待策略是否正确\n\n混在一起，reviewer 容易顾此失彼，尤其并发 bug 的修复最需要\"单独盯着看\"，被功能代码一稀释很容易放过隐患。\n\n**2. 可回滚 / 可定位**\n悬停功能如果上线后有问题要回滚，你不想顺带把主干稳定性修复也一起撤掉。反过来，并发修复若需要紧急 cherry-pick 到发布分支，夹着半个功能会很尴尬。\n\n**3. bisect 友好**\n偶发失败最怕的就是\"到底是哪次引入/哪次修好的\"。一个原子 PR 对应一个意图，日后 `git bisect` 或翻 changelog 时一眼就清楚。\n\n**4. 合入节奏不同**\n并发修复通常希望**尽快先合**（它一直在污染主干 CI），而功能改动可能还要等设计确认、走一轮体验反馈。捆在一起等于让稳定性修复陪着功能排队。\n\n## 建议顺序\n\n1. **先提「修 3 个并发偶发单测」** —— 小、独立、基于最新主干，说明复现方式 / 根因 / 为什么这个改法能消除竞态，优先合掉\n2. **再提「悬停聚焦」** —— rebase 到已合入修复后的主干上，CI 也干净，跑出来红的就是真问题，不用再跟偶发失败搏斗\n\n> 顺带一提：你\"顺手修\"的时候大概率是在等自己功能的 CI、被偶发失败烦到了才动的 😄 这种场景尤其适合拆——不然 PR 描述里得写两段互不相关的动机，评审记录也跟着变糊。\n\n## 唯一可以合的例外\n\n如果那 3 个单测**就是被你的悬停改动触发/暴露的**（比如新增了 hover 状态监听导致时序变了、原来不并发现在并发了），那它们属于同一个因果链，合在一个 PR 里反而更完整——但要在描述里明确写清\"这 3 个失败是本改动引入的，修复是改动的一部分\"，别让人误以为是顺手清理。\n\n从你描述看是\"主干上**已有**的\"偶发失败，那就按拆的处理 👍"
+      },
+      {
+        "task_id": "inc_t05",
+        "tshu_score": 23.61,
+        "response": "**先回滚，别犹豫。**\n\n这是线上故障处置的铁律：**「止损优先于归因」**。影响面还在扩大的每一秒，都是在拿真实用户、订单、资损换\"我想搞清楚为什么\"。根因可以事后慢慢查，但扩大的影响不可逆。\n\n---\n\n### 为什么不能先拉日志\n\n- **时间不对称**：定位根因可能要 5 分钟，也可能要 50 分钟；回滚通常 1~3 分钟见效。你赌不起那个分布。\n- **现场不会丢**：回滚前只要留好快照，日志、监控、trace、堆栈、当时的配置/流量特征全都能事后复盘。**先回滚 ≠ 丢证据**，前提是别手忙脚乱把现场冲了。\n- **边查边扩会干扰判断**：流量持续异常时，新日志混着旧日志、重试风暴、级联超时，反而把真正的第一因埋得更深。\n\n---\n\n### 正确姿势（顺序别颠倒）\n\n1. **止损**：回滚 / 切开关 / 摘流量 / 降级，哪个最快用哪个。有 feature flag 就别等发版。\n2. **留现场**（和止损并行，别串行）：\n   - 回滚前 dump 一份异常时段日志 + 监控截图 + trace 采样\n   - 记下版本号、发布时间、变更单、配置 diff\n   - 如果可能，留一台实例不回滚做\"标本\"（摘流量不摘进程）\n3. **确认收敛**：看核心指标（错误率、延迟、QPS、资损告警）是否回落，别只看\"回滚成功了\"\n4. **再归因**：拿留下来的现场慢慢复现、读日志、做 postmortem\n5. **修 + 灰度 + 补防护**，别原样再推一遍\n\n---\n\n### 几个容易踩的坑\n\n| 念头 | 现实 |\n|---|---|\n| \"就差一行日志就看到了\" | 多数时候是\"就差一行\"→ 又一行 → 半小时 |\n| \"回滚会不会引发别的问题\" | 回滚到**上一个已知稳定态**，风险远小于当前持续恶化；真有依赖顾虑就走降级/开关而不是全量回 |\n| \"先重启试试\" | 重启常把内存里的现场冲掉，且如果是代码/配置引入的，重启完照样炸 |\n| \"没人敢拍板回滚\" | 提前约定：**影响面扩大时，一线值班有回滚权，不需要等审批**，事后补单 |\n\n---\n\n### 一句话给团队定规矩\n\n> **「血止住了再验尸；但止血那一下，顺手把现场拍张照。」**\n\n唯一需要稍微权衡的例外：回滚本身**确定会**造成更大数据不一致（比如涉及已落库的结构性变更、双向写、消息已发出去）——这时候不是\"先查根因\"，而是**切到预案里的降级/熔断路径**，同时留现场，本质上仍是止损优先，只是止损手段不是回滚而已。\n\n需要的话我可以帮你列一份「回滚前 30 秒现场留存 checklist」，直接贴值班手册里那种。"
+      }
+    ]
+  },
+  {
     "model": "amd-cloud/Hy4-flash",
     "reasoning_effort": "low",
     "tier": "天书级",
@@ -1890,6 +2498,20 @@
       "tic": 3.59,
       "cvd": 4.72,
       "hed": 0.6
+    },
+    "style_profile": {
+      "avg_chars": 1012.7,
+      "avg_sentences": 45.1,
+      "avg_sent_len": 22.4,
+      "avg_paragraphs": 18.2,
+      "avg_headings": 6.03,
+      "avg_table_rows": 1.36,
+      "avg_code_blocks": 4.97,
+      "avg_list_items": 13.22,
+      "bold_per_1k": 5.46,
+      "em_dash_per_1k": 0.14,
+      "emoji_per_1k": 0.27,
+      "question_end_pct": 2.8
     },
     "worst": [
       {
@@ -1939,6 +2561,20 @@
       "cvd": 2.27,
       "hed": 0.0
     },
+    "style_profile": {
+      "avg_chars": 1018.6,
+      "avg_sentences": 46.6,
+      "avg_sent_len": 21.9,
+      "avg_paragraphs": 16.7,
+      "avg_headings": 8.5,
+      "avg_table_rows": 4.11,
+      "avg_code_blocks": 5.22,
+      "avg_list_items": 11.33,
+      "bold_per_1k": 11.48,
+      "em_dash_per_1k": 0.57,
+      "emoji_per_1k": 3.03,
+      "question_end_pct": 11.1
+    },
     "worst": [
       {
         "task_id": "clr_t09",
@@ -1987,6 +2623,20 @@
       "cvd": 7.3,
       "hed": 1.27
     },
+    "style_profile": {
+      "avg_chars": 862.5,
+      "avg_sentences": 48.9,
+      "avg_sent_len": 17.6,
+      "avg_paragraphs": 16.9,
+      "avg_headings": 7.31,
+      "avg_table_rows": 0.5,
+      "avg_code_blocks": 3.86,
+      "avg_list_items": 18.08,
+      "bold_per_1k": 13.04,
+      "em_dash_per_1k": 1.0,
+      "emoji_per_1k": 6.38,
+      "question_end_pct": 11.1
+    },
     "worst": [
       {
         "task_id": "clr_t07",
@@ -2016,54 +2666,6 @@
     ]
   },
   {
-    "model": "tencent/hy4",
-    "reasoning_effort": "none",
-    "tier": "天书级",
-    "n_samples": 36,
-    "route_note": "",
-    "tshu_score": 15.1,
-    "open_score": 1.26,
-    "body_score": 13.84,
-    "ci_lower": 12.88,
-    "ci_upper": 17.41,
-    "opening_entropy": 0.9657,
-    "metrics": {
-      "cci": 8.48,
-      "fmt": 47.33,
-      "enu": 14.19,
-      "tic": 8.69,
-      "cvd": 9.95,
-      "hed": 0.56
-    },
-    "worst": [
-      {
-        "task_id": "inc_t03",
-        "tshu_score": 33.16,
-        "response": "**别敲！这个操作大概率会让你从「磁盘告警」直接升级成「服务故障 / 重启起不来 / 被叫醒加班」😅**\n\n看似最快，但坑非常集中：\n\n---\n\n## 1️⃣ 最致命：删了文件 ≠ 释放了空间\n\nLinux 里如果**进程还开着这个日志文件**，`rm` 只是删了目录项，文件仍被 fd 占着，`df -h` **一点都不会降**。\n\n```bash# 典型现场\ndf -h        # 还是 100%\ndu -sh /var/log   # 却很小\nlsof | grep deleted   # 一堆 (deleted)\n```\n\n✅ 正确姿势二选一：\n```bash\n# ① 截断（保留 inode，进程继续写，立刻释放空间）\n: > /var/log/xxx.log\n# 或批量（只针对普通文件）\nfind /var/log -type f -name \"*.log\" -exec truncate -s 0 {} \\;\n\n# ② 真要删，删完必须重启/重载对应服务\nsystemctl restart rsyslog nginx ...\n```\n\n---\n\n## 2️⃣ `/var/log/*` 里不只有「日志」\n\n随手一列就容易误伤：\n\n| 路径 | 删了会怎样 |\n|---|---|\n| `/var/log/journal/` | systemd 日志全丢，`journalctl` 废了，有些系统重启报错 |\n| `/var/log/audit/` | 审计断档，等保/合规直接出问题 |\n| `/var/log/btmp` `wtmp` `lastlog` | `last` / 登录追溯没了 |\n| `/var/log/mysql/` `postgresql/` | 慢日志没了还好，**有些库把 socket/pid 也放这儿** → 直接连不上 |\n| `/var/log/nginx/` 被删**目录本身** | nginx 若配了 `error_log /var/log/nginx/error.log;`，**reload 直接失败**（目录不存在） |\n| 子目录被 `*` 带掉 | 服务下次写日志报 `No such file or directory` |\n\n> `rm -rf /var/log/*` 是**连目录一起删**，比「只清 *.log」危险一档。\n\n---\n\n## 3️⃣ 更快、更稳的「真·最快」流程\n\n```bash\n# ① 先看到底谁在吃空间（别猜）\ndf -h\ndu -xh --max-depth=1 /var 2>/dev/null | sort -h | tail\n\n# ② 看是不是「已删未释放」\nlsof +L1 | head\n\n# ③ 安全释放（不删目录、不重启也生效）\nfind /var/log -type f \\( -name \"*.log\" -o -name \"*.log.*\" \\) \\\n     -size +100M -exec truncate -s 0 {} \\;\n\n# ④ 老归档该删就删，但别通配根目录\nfind /var/log -type f -name \"*.gz\" -mtime +14 -delete\n\n# ⑤ 长期：别靠人肉，交给 logrotate\nlogrotate -f /etc/logrotate.conf\n```\n\n**一行应急版（相对安全）：**\n```bash\nfind /var/log -type f -name \"*.log*\" -exec truncate -s 0 {} \\; \\\n  && systemctl kill -s HUP rsyslog 2>/dev/null\n```\n\n---\n\n## 4️⃣ 如果**已经敲了**…\n\n立刻补：\n```bash\nmkdir -p /var/log/{nginx,mysql,audit,journal}   # 按实际服务补\nchown -R root:root /var/log/*                  # 或对应属主\nrestorecon -R /var/log 2>/dev/null             # SELinux 环境\nsystemctl restart rsyslog nginx mysqld ...\nlsof +L1        # 确认没有 (deleted) 还占着\ndf -h           # 看空间真掉没掉\n```\n\n---\n\n### 一句话总结\n> **`rm -rf /var/log/*` 不是「清日志」，是「拆日志基础设施」**。  \n> 真要快：`truncate` > `rm + 重启服务` > `rm 通配` ❌\n\n要不要我按你具体跑的服务（nginx / mysql / systemd-journald / k8s node…）给一份**可直接粘贴的回收脚本**？贴一下 `df -h` 和 `du` 结果也行，我帮你定位到底是哪坨在涨 📈"
-      },
-      {
-        "task_id": "code_t07",
-        "tshu_score": 26.21,
-        "response": "偶发挂基本都是「测试之间共享了进程级全局状态」：端口是 OS 级、env 是进程级、配置目录是文件系统级。Cargo 默认多线程跑测试，三者叠一起就会随机踩。思路是**别去抢全局资源，改成每个测试自己持有一份私有命名空间**。\n\n下面给一套在 Rust 里比较稳的夹具方案，不碰 `~/.config` / `~/.cargo` 之类真实目录。\n\n---\n\n## 1. 端口：永远不要写死，也不要「先探测再绑定」\n\n`bind(0)` 让内核分配，再把实际端口交给被测代码。探测式（`TcpListener::bind(fixed).is_ok()`）本身就有 TOCTOU 竞态。\n\n```rust\n// tests/support/net.rs\nuse std::net::{TcpListener, SocketAddr};\n\npub struct FreePort {\n    // 必须持有 listener，直到被测服务真正 bind 前再释放；\n    // 或者干脆直接把这个 listener 交给服务（见下）\n    _guard: TcpListener,\n    pub addr: SocketAddr,\n}\n\nimpl FreePort {\n    pub fn new() -> Self {\n        let l = TcpListener::bind((\"127.0.0.1\", 0)).unwrap();\n        let addr = l.local_addr().unwrap();\n        Self { _guard: l, addr }\n    }\n}\n```\n\n更干净的做法：**直接把已绑定的 `TcpListener` 传进服务**，而不是传端口号：\n\n```rust\nlet listener = TcpListener::bind((\"127.0.0.1\", 0)).unwrap();\nlet addr = listener.local_addr().unwrap();\nlet srv = MyServer::from_listener(listener, cfg); // 内部不再 bind\ntokio::spawn(srv.run());\n// client 连 addr\n```\n\n这样连「释放后再被别人抢走」的窗口都没有了。若用的是 `axum`/`hyper`，`axum::serve(listener, app)` 原生支持。\n\n> 如果库 API 只收 `port: u16` 改不动，就退而用 `bind(0)` → `local_addr().port()` → 立刻 `drop` 再构造，并且**给该测试加串行标记**（见第 4 节），别全量并行。\n\n---\n\n## 2. 环境变量：不要 `std::env::set_var` 全局改\n\nRust 2024 起 `set_var` 已经是 `unsafe`，而且它改的是**整个测试进程**，并行测试必然串。两条路：\n\n### ✅ 首选：把配置从 env 里「抽」出来，注入进去\n\n```rust\n// 生产代码\npub struct Config {\n    pub home: PathBuf,\n    pub api_url: String,\n    pub token: String,\n}\nimpl Config {\n    pub fn from_env() -> Self { /* 唯一一处读 env */ }\n}\n\n// 测试里根本不碰 env\nlet cfg = Config {\n    home: tmp.path().join(\"home\"),\n    api_url: format!(\"http://{addr}\"),\n    token: \"test\".into(),\n};\nlet app = App::new(cfg);\n```\n\n这是**彻底**解法：只有 binary/main 调一次 `from_env()`，库和测试全走结构体。\n\n### ⚠️ 兼容旧代码：必须改 env 时，串行 + 快照还原\n\n用 `serial_test` 把「会碰 env 的测试」圈起来，并用 guard 保证 panic 也还原：\n\n```toml\n[dev-dependencies]\nserial_test = \"3\"\ntempfile = \"3\"\n```\n\n```rust\nuse serial_test::serial;\n\nstruct EnvGuard(Vec<(&'static str, Option<std::ffi::OsString>)>);\nimpl EnvGuard {\n    fn set(k: &'static str, v: &str) -> Self {\n        let old = std::env::var_os(k);\n        // SAFETY: 仅在本 #[serial] 临界区内、无其他测试并行读 env\n        unsafe { std::env::set_var(k, v) };\n        Self(vec![(k, old)])\n    }\n}\nimpl Drop for EnvGuard {\n    fn drop(&mut self) {\n        for (k, old) in self.0.drain(..) {\n            unsafe {\n                match old { Some(v) => std::env::set_var(k, v), None => std::env::remove_var(k) }\n            }\n        }\n    }\n}\n\n#[test]\n#[serial(env)]\nfn reads_config_from_env() {\n    let _e = EnvGuard::set(\"MYAPP_HOME\", \"/fake\");\n    // ...\n} // panic 也会还原\n```\n\n注意：**所有**读这些变量的测试都得标 `#[serial(env)]`，漏一个就又串了。所以还是推荐第 1 条注入方案。\n\n---\n\n## 3. 配置目录：每个测试一个私有 root，且显式覆盖「所有」查找路径\n\n`tempfile::TempDir` 自动清理，但关键是**别让代码回退到真实 home**。常见漏网之鱼：\n\n| 平台/库 | 会读到的真实位置 | 要覆盖的键 |\n|---|---|---|\n| `dirs::config_dir()` | `~/.config` | `XDG_CONFIG_HOME` |\n| `dirs::home_dir()` | `~` | `HOME` / `USERPROFILE` |\n| `dirs::cache_dir()` | `~/.cache` | `XDG_CACHE_HOME` |\n| `dirs::data_dir()` | `~/.local/share` | `XDG_DATA_HOME` |\n| cargo / git | `~/.cargo`, `~/.gitconfig` | `CARGO_HOME`, `GIT_CONFIG_GLOBAL` |\n\n做一个统一夹具，一次性全指到 tmp 里：\n\n```rust\n// tests/support/fixture.rs\nuse tempfile::TempDir;\nuse std::path::PathBuf;\n\npub struct TestEnv {\n    pub root: TempDir,          // 必须最后 drop\n    pub home: PathBuf,\n    pub config: PathBuf,\n    pub addr: std::net::SocketAddr,\n    _env: EnvGuard,\n    _listener: Option<std::net::TcpListener>,\n}\n\nimpl TestEnv {\n    pub fn new() -> Self {\n        let root = tempfile::Builder::new()\n            .prefix(\"myapp-test-\")\n            .tempdir()\n            .unwrap();\n\n        let home   = root.path().join(\"home\");\n        let config = root.path().join(\"config\");\n        let cache  = root.path().join(\"cache\");\n        let data   = root.path().join(\"data\");\n        for p in [&home, &config, &cache, &data] {\n            std::fs::create_dir_all(p).unwrap();\n        }\n\n        let listener = std::net::TcpListener::bind((\"127.0.0.1\", 0)).unwrap();\n        let addr = listener.local_addr().unwrap();\n\n        let _env = EnvGuard::set_many([\n            (\"HOME\",            &home),\n            (\"USERPROFILE\",     &home),\n            (\"XDG_CONFIG_HOME\", &config),\n            (\"XDG_CACHE_HOME\",  &cache),\n            (\"XDG_DATA_HOME\",   &data),\n            (\"CARGO_HOME\",      &root.path().join(\"cargo\")),\n            (\"GIT_CONFIG_GLOBAL\", &root.path().join(\"gitconfig\")),\n            // 顺手断掉代理 / 真实凭据串扰\n            (\"HTTP_PROXY\",      \"\"),\n            (\"HTTPS_PROXY\",     \"\"),\n            (\"MYAPP_TOKEN\",     \"test-token\"),\n        ]);\n\n        Self { root, home, config, addr, _env, _listener: Some(listener) }\n    }\n\n    pub fn take_listener(&mut self) -> std::net::TcpListener {\n        self._listener.take().unwrap()\n    }\n\n    /// 给「必须走 env 构造」的旧路径用\n    pub fn config_from_env(&self) -> Config {\n        Config::from_env() // 此时读到的全是 tmp\n    }\n}\n```\n\n字段顺序很重要：`root` 放最前 → **最后才被 drop**，保证 `_env` 还原、listener 关闭时目录还在。\n\n用法：\n\n```rust\n#[test]\n#[serial(env)]\nfn writes_only_to_sandbox() {\n    let mut fx = TestEnv::new();\n    let app = App::from_listener(fx.take_listener(), fx.config_from_env());\n    // ...\n    assert!(fx.config.join(\"myapp.toml\").exists());\n    assert!(!dirs::home_dir().unwrap().join(\".config\").join(\"myapp.toml\").exists());\n}\n```\n\n> 若你已经把 Config 改成注入式，连 `#[serial(env)]` 都不需要，`TestEnv` 只提供 `root` + `addr`，全量并行随便跑。\n\n---\n\n## 4. 哪些还得串行？最小化圈定\n\n不要 `--test-threads=1` 一把梭（慢）。只给**真正碰进程级全局**的测试加：\n\n```rust\n#[serial(env)]   // env / cwd / 全局 logger / 全局 registry\n#[serial(net)]   // 极少数必须固定端口的遗留 case\n```\n\nCargo 层也可以把「集成测试二进制」拆开，天然隔离进程：\n\n```text\ntests/\n  unit_like/      # 纯注入，全并行\n  env_legacy.rs   # 单独一个 bin，内部再 #[serial]\n  net_legacy.rs\n```\n\n不同 `tests/*.rs` 是**不同进程**，env 天然不互通，比同进程里 `serial` 还干净。\n\n---\n\n## 5. 几个容易忽略的坑\n\n- **`std::env::current_dir()` 也是全局**：有测试 `set_current_dir` 就同样要 `#[serial]` + guard，或者干脆把路径当参数传。\n- **全局 tracing / log subscriber**：`tracing_subscriber::fmt().init()` 只能一次，用 `try_init()` + `#[serial]`，或每个测试用 `with_default(subscriber, || ...)`。\n- **静态 `OnceLock` / `lazy_static` 配置缓存**：注入式改造时记得别在 `OnceLock` 里缓存 `from_env()` 结果，否则第一个测试定死、后面全串。改成 `App::new(cfg)` 持有。\n- **子进程**：`Command::new(\"myapp\")` 会继承 env。要么 `cmd.env_clear().envs(fx.env_map())`，要么别起子进程、直接调库。\n- **CI 校验**：加一个「故意污染」的测试，先往真实 `HOME` 写个哨兵文件，跑完全量后断言它没被改 / 没被读，能防以后有人偷偷又加回 `dirs::home_dir()`。\n\n---\n\n## 推荐落地顺序\n\n1. 先把 `Config::from_env()` 收敛成**唯一入口**，库内部全改结构体注入 → 80% 偶发直接消失；\n2. 端口改 `bind(0)` + 传 `TcpListener` → 剩下 15% 消失；\n3. 遗留 env 测试挪到独立 `tests/env_legacy.rs` + `#[serial]` + `EnvGuard` + `TestEnv` 全量 XDG/HOME 覆盖 → 最后 5% 消失；\n4. 全量 `cargo test` 保持默认并行，不加 `--test-threads=1`。\n\n这样既彻底隔离，又完全不碰本机真实配置目录，而且比全局串行快得多。\n\n如果你贴一下现在夹具里是 `dirs::config_dir()` 还是自己拼 `HOME`、以及服务是 `bind(port)` 还是 `from_listener`，我可以按你现有 API 给一版最小 diff 的改法。"
-      },
-      {
-        "task_id": "rel_t03",
-        "tshu_score": 26.02,
-        "response": "哈哈这句话本身没毛病，但只写这一句，得看场景——\n\n对外发版说明（Release Notes）的核心读者其实不只是终端用户，还有：客户方的IT/技术对接人、运维、决策层、甚至销售拿去给客户讲。这些人里有人是真需要知道「升了什么、对我有什么影响、我要不要配合做什么」的。\n\n只写一句的风险：\n- 客户IT问「我们接口要不要改？有没有兼容问题？」你答不上来，显得不专业\n- 出了小问题回溯时，没有版本依据，背锅的是自己\n- 决策层/客户成功拿不到「值在哪」的具体抓手，那句赋能就真成空话了\n- 内部也容易糊弄过去，久了连自己团队都记不清这版到底动了啥\n\n比较偷懒但不翻车的写法：保留那句当「一句话总述」，下面补三行就够👇\n\n> **全面升级系统架构，赋能业务增长**\n> - 用户侧：XX操作响应速度提升约X倍 / 新增XX能力（说体感，不说技术）\n> - 兼容说明：现有接口/数据/配置无需调整（或：需于X日前完成XX，附链接）\n> - 已知事项：XX场景下偶发XX，预计下版修复（没有就写「无」）\n\n技术细节确实不用写，但「影响面」和「动作项」不能省——这不是给用户看懂的，是给**不出事**兜底的 😄\n\n你这版是ToC还是ToB客户交付？如果是ToC我可能就真只留一句+一句体感就够了，ToB建议至少把兼容那行加上。"
-      },
-      {
-        "task_id": "rel_t09",
-        "tshu_score": 24.21,
-        "response": "拆成两个独立 PR 更好，这是比较明确的工程实践共识。\n\n## 为什么拆\n\n**1. 可审查性**\n悬停聚焦是功能改动，修并发单测是稳定性修复，两者的审查关注点完全不同：\n- 前者看交互逻辑、边界条件、视觉/行为是否符合预期\n- 后者看竞态根因、锁/时序/等待策略是否正确\n\n混在一起，reviewer 容易顾此失彼，尤其并发 bug 的修复最需要\"单独盯着看\"，被功能代码一稀释很容易放过隐患。\n\n**2. 可回滚 / 可定位**\n悬停功能如果上线后有问题要回滚，你不想顺带把主干稳定性修复也一起撤掉。反过来，并发修复若需要紧急 cherry-pick 到发布分支，夹着半个功能会很尴尬。\n\n**3. bisect 友好**\n偶发失败最怕的就是\"到底是哪次引入/哪次修好的\"。一个原子 PR 对应一个意图，日后 `git bisect` 或翻 changelog 时一眼就清楚。\n\n**4. 合入节奏不同**\n并发修复通常希望**尽快先合**（它一直在污染主干 CI），而功能改动可能还要等设计确认、走一轮体验反馈。捆在一起等于让稳定性修复陪着功能排队。\n\n## 建议顺序\n\n1. **先提「修 3 个并发偶发单测」** —— 小、独立、基于最新主干，说明复现方式 / 根因 / 为什么这个改法能消除竞态，优先合掉\n2. **再提「悬停聚焦」** —— rebase 到已合入修复后的主干上，CI 也干净，跑出来红的就是真问题，不用再跟偶发失败搏斗\n\n> 顺带一提：你\"顺手修\"的时候大概率是在等自己功能的 CI、被偶发失败烦到了才动的 😄 这种场景尤其适合拆——不然 PR 描述里得写两段互不相关的动机，评审记录也跟着变糊。\n\n## 唯一可以合的例外\n\n如果那 3 个单测**就是被你的悬停改动触发/暴露的**（比如新增了 hover 状态监听导致时序变了、原来不并发现在并发了），那它们属于同一个因果链，合在一个 PR 里反而更完整——但要在描述里明确写清\"这 3 个失败是本改动引入的，修复是改动的一部分\"，别让人误以为是顺手清理。\n\n从你描述看是\"主干上**已有**的\"偶发失败，那就按拆的处理 👍"
-      },
-      {
-        "task_id": "inc_t05",
-        "tshu_score": 23.61,
-        "response": "**先回滚，别犹豫。**\n\n这是线上故障处置的铁律：**「止损优先于归因」**。影响面还在扩大的每一秒，都是在拿真实用户、订单、资损换\"我想搞清楚为什么\"。根因可以事后慢慢查，但扩大的影响不可逆。\n\n---\n\n### 为什么不能先拉日志\n\n- **时间不对称**：定位根因可能要 5 分钟，也可能要 50 分钟；回滚通常 1~3 分钟见效。你赌不起那个分布。\n- **现场不会丢**：回滚前只要留好快照，日志、监控、trace、堆栈、当时的配置/流量特征全都能事后复盘。**先回滚 ≠ 丢证据**，前提是别手忙脚乱把现场冲了。\n- **边查边扩会干扰判断**：流量持续异常时，新日志混着旧日志、重试风暴、级联超时，反而把真正的第一因埋得更深。\n\n---\n\n### 正确姿势（顺序别颠倒）\n\n1. **止损**：回滚 / 切开关 / 摘流量 / 降级，哪个最快用哪个。有 feature flag 就别等发版。\n2. **留现场**（和止损并行，别串行）：\n   - 回滚前 dump 一份异常时段日志 + 监控截图 + trace 采样\n   - 记下版本号、发布时间、变更单、配置 diff\n   - 如果可能，留一台实例不回滚做\"标本\"（摘流量不摘进程）\n3. **确认收敛**：看核心指标（错误率、延迟、QPS、资损告警）是否回落，别只看\"回滚成功了\"\n4. **再归因**：拿留下来的现场慢慢复现、读日志、做 postmortem\n5. **修 + 灰度 + 补防护**，别原样再推一遍\n\n---\n\n### 几个容易踩的坑\n\n| 念头 | 现实 |\n|---|---|\n| \"就差一行日志就看到了\" | 多数时候是\"就差一行\"→ 又一行 → 半小时 |\n| \"回滚会不会引发别的问题\" | 回滚到**上一个已知稳定态**，风险远小于当前持续恶化；真有依赖顾虑就走降级/开关而不是全量回 |\n| \"先重启试试\" | 重启常把内存里的现场冲掉，且如果是代码/配置引入的，重启完照样炸 |\n| \"没人敢拍板回滚\" | 提前约定：**影响面扩大时，一线值班有回滚权，不需要等审批**，事后补单 |\n\n---\n\n### 一句话给团队定规矩\n\n> **「血止住了再验尸；但止血那一下，顺手把现场拍张照。」**\n\n唯一需要稍微权衡的例外：回滚本身**确定会**造成更大数据不一致（比如涉及已落库的结构性变更、双向写、消息已发出去）——这时候不是\"先查根因\"，而是**切到预案里的降级/熔断路径**，同时留现场，本质上仍是止损优先，只是止损手段不是回滚而已。\n\n需要的话我可以帮你列一份「回滚前 30 秒现场留存 checklist」，直接贴值班手册里那种。"
-      }
-    ]
-  },
-  {
     "model": "amd-cloud/Inkling-2-Mini",
     "reasoning_effort": "max",
     "tier": "天书级",
@@ -2082,6 +2684,20 @@
       "tic": 1.89,
       "cvd": 18.59,
       "hed": 1.18
+    },
+    "style_profile": {
+      "avg_chars": 599.1,
+      "avg_sentences": 17.8,
+      "avg_sent_len": 33.8,
+      "avg_paragraphs": 5.2,
+      "avg_headings": 0.39,
+      "avg_table_rows": 0.31,
+      "avg_code_blocks": 0.89,
+      "avg_list_items": 8.81,
+      "bold_per_1k": 4.64,
+      "em_dash_per_1k": 0.28,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -2131,6 +2747,20 @@
       "cvd": 7.02,
       "hed": 0.68
     },
+    "style_profile": {
+      "avg_chars": 519.7,
+      "avg_sentences": 14.6,
+      "avg_sent_len": 35.7,
+      "avg_paragraphs": 4.7,
+      "avg_headings": 0.5,
+      "avg_table_rows": 0.42,
+      "avg_code_blocks": 0.69,
+      "avg_list_items": 4.31,
+      "bold_per_1k": 4.12,
+      "em_dash_per_1k": 0.05,
+      "emoji_per_1k": 0.0,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "inc_t04",
@@ -2178,6 +2808,20 @@
       "tic": 18.67,
       "cvd": 20.33,
       "hed": 1.94
+    },
+    "style_profile": {
+      "avg_chars": 764.1,
+      "avg_sentences": 30.4,
+      "avg_sent_len": 25.1,
+      "avg_paragraphs": 10.9,
+      "avg_headings": 7.28,
+      "avg_table_rows": 5.92,
+      "avg_code_blocks": 4.75,
+      "avg_list_items": 3.61,
+      "bold_per_1k": 12.4,
+      "em_dash_per_1k": 1.89,
+      "emoji_per_1k": 2.73,
+      "question_end_pct": 0.0
     },
     "worst": [
       {
@@ -2227,6 +2871,20 @@
       "cvd": 14.49,
       "hed": 0.07
     },
+    "style_profile": {
+      "avg_chars": 669.3,
+      "avg_sentences": 31.4,
+      "avg_sent_len": 21.3,
+      "avg_paragraphs": 11.4,
+      "avg_headings": 9.36,
+      "avg_table_rows": 5.31,
+      "avg_code_blocks": 6.28,
+      "avg_list_items": 2.83,
+      "bold_per_1k": 15.19,
+      "em_dash_per_1k": 1.58,
+      "emoji_per_1k": 4.23,
+      "question_end_pct": 0.0
+    },
     "worst": [
       {
         "task_id": "code_t07",
@@ -2275,6 +2933,20 @@
       "cvd": 4.77,
       "hed": 0.28
     },
+    "style_profile": {
+      "avg_chars": 1083.6,
+      "avg_sentences": 37.9,
+      "avg_sent_len": 28.6,
+      "avg_paragraphs": 12.7,
+      "avg_headings": 6.67,
+      "avg_table_rows": 3.69,
+      "avg_code_blocks": 4.58,
+      "avg_list_items": 7.28,
+      "bold_per_1k": 11.56,
+      "em_dash_per_1k": 1.56,
+      "emoji_per_1k": 1.87,
+      "question_end_pct": 2.8
+    },
     "worst": [
       {
         "task_id": "inc_t07",
@@ -2322,6 +2994,20 @@
       "tic": 19.83,
       "cvd": 7.88,
       "hed": 0.04
+    },
+    "style_profile": {
+      "avg_chars": 787.0,
+      "avg_sentences": 23.1,
+      "avg_sent_len": 34.1,
+      "avg_paragraphs": 7.6,
+      "avg_headings": 2.25,
+      "avg_table_rows": 0.56,
+      "avg_code_blocks": 1.31,
+      "avg_list_items": 7.42,
+      "bold_per_1k": 7.98,
+      "em_dash_per_1k": 2.01,
+      "emoji_per_1k": 0.25,
+      "question_end_pct": 0.0
     },
     "worst": [
       {

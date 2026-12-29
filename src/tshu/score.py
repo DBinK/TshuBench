@@ -20,6 +20,16 @@ from rich import print as rprint
 
 from tshu.metrics import evaluate, opening_entropy
 from tshu.models import WEIGHTS, ModelReport, Sample, ScoredSample, Task, classify_tier
+from tshu.text import analyze_markdown, char_len, per_1000, split_sentences
+
+_LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+", re.M)
+_BOLD_RUN_RE = re.compile(r"\*\*[^*\n]+\*\*|__[^_\n]+__")
+_EM_DASH_RE = re.compile(r"——|—")
+_EMOJI_RE = re.compile(
+    r"[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF]"
+)
+_ENDS_WITH_QUESTION_RE = re.compile(r"[？?][\"'”’」》）)\s]*$")
+_STRUCT_LINE_RE = re.compile(r"^\s*(?:#{1,6}\s|[-*+]\s|\d+\.\s|\|.*\|\s*$)")
 
 METRIC_LABELS = {
     "cci": "CCI 长链绕口与推演",
@@ -141,6 +151,65 @@ def _build_route_note(known: list[Sample], total_tasks: int) -> str:
     return " · ".join(notes)
 
 
+def compute_style_profile(samples: list[Sample]) -> dict[str, float]:
+    """计算不参与总分的中性沟通特征（长度、结构、标点与强调）。"""
+    if not samples:
+        return {}
+
+    total_chars = 0
+    total_sentences = 0
+    total_paragraphs = 0
+    total_headings = 0
+    total_table_rows = 0
+    total_code_blocks = 0
+    total_list_items = 0
+    total_bold = 0
+    total_em_dash = 0
+    total_emoji = 0
+    question_endings = 0
+
+    for sample in samples:
+        text = sample.response or ""
+        md = analyze_markdown(text)
+        prose = md.prose_text
+        n_chars = char_len(prose)
+        n_sents = len(split_sentences(prose))
+
+        total_chars += n_chars
+        total_sentences += n_sents
+        total_headings += md.headings
+        total_table_rows += md.table_rows
+        total_code_blocks += md.code_blocks
+        total_list_items += len(_LIST_ITEM_RE.findall(prose))
+        total_bold += len(_BOLD_RUN_RE.findall(prose))
+        total_em_dash += len(_EM_DASH_RE.findall(prose))
+        total_emoji += len(_EMOJI_RE.findall(prose))
+
+        blocks = [b.strip() for b in re.split(r"\n\s*\n", prose) if b.strip()]
+        total_paragraphs += sum(1 for b in blocks if not _STRUCT_LINE_RE.match(b))
+
+        stripped = text.rstrip()
+        if stripped and _ENDS_WITH_QUESTION_RE.search(stripped):
+            question_endings += 1
+
+    count = len(samples)
+    denom_chars = max(1, total_chars)
+    return {
+        "avg_chars": round(total_chars / count, 1),
+        "avg_sentences": round(total_sentences / count, 1),
+        "avg_sent_len": round(total_chars / max(1, total_sentences), 1),
+        "avg_paragraphs": round(total_paragraphs / count, 1),
+        "avg_headings": round(total_headings / count, 2),
+        "avg_table_rows": round(total_table_rows / count, 2),
+        "avg_code_blocks": round(total_code_blocks / count, 2),
+        "avg_list_items": round(total_list_items / count, 2),
+        "bold_per_1k": round(per_1000(total_bold, denom_chars), 2),
+        "em_dash_per_1k": round(per_1000(total_em_dash, denom_chars), 2),
+        "emoji_per_1k": round(per_1000(total_emoji, denom_chars), 2),
+        "question_end_pct": round(question_endings * 100.0 / count, 1),
+    }
+
+
 def score_model(
     model: str, samples: list[Sample], tasks: dict[str, Task], n_bootstrap: int = 1000
 ) -> ModelReport:
@@ -187,6 +256,7 @@ def score_model(
 
     sample_ts = [s.metrics.tshu_score for s in scored]
     ci_lower, ci_upper = compute_bootstrap_ci(sample_ts, n_bootstrap=n_bootstrap)
+    style_profile = compute_style_profile([s.sample for s in scored])
 
     return ModelReport(
         model=model,
@@ -202,6 +272,7 @@ def score_model(
         tier=classify_tier(ts),
         reasoning_effort=effort,
         route_note=route_note,
+        style_profile=style_profile,
     )
 
 
@@ -366,6 +437,7 @@ def render_html(
                     "ci_upper": round(v.ci_upper, 2),
                     "tier": v_tier,
                     "metrics": {k: round(v.metrics[k], 1) for k in METRIC_LABELS},
+                    "style_profile": v.style_profile,
                     "worst": _build_worst(v),
                 })
 
@@ -382,6 +454,7 @@ def render_html(
             "ci_upper": round(report.ci_upper, 2),
             "route_note": report.route_note or "",
             "metrics": {k: round(report.metrics[k], 1) for k in METRIC_LABELS},
+            "style_profile": report.style_profile,
             "worst": worst_items,
             "effort_variants": variants_data,
         })
@@ -428,6 +501,7 @@ def run_scoring(
             "ci_upper": r.ci_upper,
             "opening_entropy": r.opening_entropy,
             "metrics": r.metrics,
+            "style_profile": r.style_profile,
             "worst": [
                 {
                     "task_id": item.task.id,
