@@ -26,20 +26,25 @@ metadata:
    - 检查环境变量中是否已存在对应的 API Key（如 `OPENAI_API_KEY`、`ANTHROPIC_API_KEY`、`GEMINI_API_KEY`、`OPENROUTER_API_KEY` 等）与接口地址。
    - **重要**：如果环境变量中没有找到可用密钥，必须主动向用户询问 API Key 与 Base URL，拿到后再继续，不得直接报错退出。
 
-3. **运行 36 题全量评测**
-   - 若在仓库外运行，使用 `uvx` 免安装执行（内置 36 题数据集）：
+3. **运行 36 题全量评测（逐模型单独调用）**
+   - 每个模型单独跑一次、单独成文（36 题全量耗时长，不要把多个模型塞进同一次长调用后才统一处理）；仓库外已发布版本用 `uvx` 免安装执行（内置 36 题数据集），仓库目录（或 PR 分支 worktree，见下）内用 `uv run tshu run ...`。注意：已发布版 `tshu run` **没有** `--out <file>`，输出是 `--out-dir <dir>` 下的扁平文件 `safe_name(model).jsonl`：
      ```bash
      uvx --refresh --from git+https://github.com/DBinK/TshuBench tshu run \
        --model "<provider/model>" \
        --base-url "<base_url>" \
        --api-key-env "<ENV_VAR_NAME>" \
-       --out "runs/<provider>/<model_slug>_<effort>.jsonl"
+       --out-dir "/tmp/tshu_raw"
      ```
-   - 若已在 TshuBench 仓库目录内，改用 `uv run tshu run ...`。
-   - 目录与命名规范：`runs/<provider>/<model_slug>_<effort>.jsonl`（全部小写，斜杠替换为短横线）。
+   - 非默认思考档位另传 `--reasoning-effort <effort>`（或在模型名后写 `model:effort`，解析限制见下方坑点）。
+   - 跑完后把扁平输出**重命名/整理**到仓库约定路径 `runs/<provider>/<model_slug>_<effort>.jsonl`：全部小写，模型标识中的 `/` 与 `:` 改为 `-`，`<provider>` 取 models.dev 上的 provider 段，`<effort>` 用实际档位（如 `low`/`medium`/`high`/`default`）。例：`openrouter/google/gemma-4-31b-it:free` → `runs/openrouter/google-gemma-4-31b-it-free_<effort>.jsonl`。
+   - **并发**：一般默认并发以目标接口的限流政策和用户要求为准；当用户要求串行、或实测出现共享池 429 时，将 `--concurrency` 设为 1。
+   - **含冒号的模型 ID 坑点（已修复，仅在 PR 分支，尚未合并/发布）**：已发布版上游按第一个 `:` 切分 `model:effort`，会把 OpenRouter `:free` 变体（如 `openrouter/google/gemma-4-31b-it:free`，models.dev 上 provider 为 `openrouter`）的 `:free` 误当档位并实际请求被剥掉 `:free` 的错误模型。修复在 PR #12 分支 `fix/runner/free-suffix-incremental`（**尚未合并**）：在此场景下在该 PR 分支的 worktree 里用 `uv run tshu ...` 运行，不要用已发布版/uvx 跑这类 spec；也绝不能默默接受被剥掉 `:free` 的模型 ID 开始评测。
+  - **已发布版写入行为**：采样在全部 36 题完成后才一次性写出输出，Rich 进度条在非 TTY（后台运行）下被禁用，后台跑时没有逐条进度，被杀掉的运行会丢失该模型的全部样本。逐条 append+flush、逐条完成日志与断点续跑只在 PR #12 分支（**尚未合并**）的 worktree 中可用；用已发布版/uvx 时不要指望中途落盘或续跑。
+  - **PR 分支断点续跑用法**：在 PR 分支 worktree 里以相同模型、相同思考档位、相同 `--out-dir`（同一输出文件）和相同采样配置重跑同一条 `tshu run` 命令即可续跑——`response` 非空的行视为已完成并跳过，其余题继续跑并逐条 append。续跑前会校验已有行的完整运行配置（模型/档位、非空且一致的 suite_hash、temperature、单独记录的基础预算 `requested_max_tokens`；截断重试放大后的实际预算不参与判定）：题集、温度、基础预算任一不一致，或旧文件缺 suite_hash/基础预算（未知配置），或本次缩小 `--limit` 导致范围外已有行，都会直接报错并**原样保留原文件**，不会截断、混写或删除数据；遇到这种拒绝时改用新的输出路径/目录重跑，不要指望自动合并旧文件。
 
 4. **本地完整性校验与试算**
-   - 运行自检命令：
+   - 评分前先对整理后的 `runs/<provider>/<model_slug>_<effort>.jsonl` 做完整性核对：实际行数 = 36 且每条 `response` 非空（区分「空行/失败样本」与真完成），行数不足或存在空回复先重跑补齐，不要直接拿去打分。
+   - 运行自检命令（在整理后的 `runs/` 文件上打分）：
      ```bash
      uvx --refresh --from git+https://github.com/DBinK/TshuBench tshu score \
        "runs/<provider>/<model_slug>_<effort>.jsonl" \
