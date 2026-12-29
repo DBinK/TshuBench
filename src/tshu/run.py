@@ -112,6 +112,7 @@ async def call_once(
                 reasoning_effort=resolved_effort,
                 temperature=temperature,
                 max_tokens=current_budget,
+                requested_max_tokens=max_tokens,
                 suite_hash=suite_hash,
                 sampled_at=resolved_date,
                 response_model=resp_model,
@@ -143,6 +144,7 @@ async def call_once(
         reasoning_effort=resolved_effort,
         temperature=temperature,
         max_tokens=max_tokens,
+        requested_max_tokens=max_tokens,
         suite_hash=suite_hash,
         sampled_at=resolved_date,
     )
@@ -265,14 +267,21 @@ def _check_existing_compatible(
 ) -> None:
     """续跑前对已有全部行做运行配置与选中范围校验，不一致即 SystemExit 且不触碰原文件。
 
-    - suite_hash：历史样本可能没有（空）。仅当双方都非空且不同才判定冲突——空值是
-      「未记录」，不是某个具体题库，允许续跑；两个不同的非空 hash 绝不混写。
-    - max_tokens：call_once 截断重试时会把预算翻倍落盘（current_budget 可达数倍基础值），
-      故已存样本的预算 >= 本次基础预算即兼容，仅更小的预算才说明上次运行配置不同。
+    保守原则：未知配置不等于兼容。任何无法核实、与本次不一致的已有行都拒绝续跑，
+    要求用户改用新的输出路径——绝不把「未记录」当作「已验证」混写进新运行。
+
+    - suite_hash：已有行存在时，本次 suite_hash 必须非空，且每行已存 hash 必须非空并
+      与本次完全相等。空 hash 的历史行（题库不明）与空的本次 hash（无法核实）都是冲突。
+    - requested_max_tokens：每行必须已记录（非 0）且与本次基础预算严格相等。实际落盘
+      的 max_tokens 是截断重试后翻倍的预算（可达数倍基础值），是派生值、不参与校验：
+      它与基础预算混在一起无法区分来源（如旧基础 8192 的样本在新基础 4096 下因
+      8192>=4096 被误放行），故校验只认单独记录的基础预算。
     - task_id 必须全部落在本次选中集内：--limit 缩小等情形下，范围外的行既不能被
       当作已完成保留，也不能被静默删除（那会丢用户数据），一律拒绝并保全原文件。
     """
     conflicts: list[str] = []
+    if samples and not suite_hash:
+        conflicts.append("本次 suite_hash 为空，无法核实已有样本的题库")
     for s in samples:
         if s.task_id not in selected_ids:
             conflicts.append(f"{s.task_id}: 不在本次选中范围（--limit 可能已缩小）")
@@ -281,12 +290,16 @@ def _check_existing_compatible(
         effort = s.reasoning_effort or "默认"
         if effort != resolved_effort:
             conflicts.append(f"{s.task_id}: 思考档位 {effort!r} != 本次 {resolved_effort!r}")
-        if s.suite_hash and suite_hash and s.suite_hash != suite_hash:
-            conflicts.append(f"{s.task_id}: 题库 hash {s.suite_hash!r} != 本次 {suite_hash!r}")
+        if not s.suite_hash:
+            conflicts.append(f"{s.task_id}: suite_hash 未记录（历史样本），无法核实题库")
+        elif suite_hash and s.suite_hash != suite_hash:
+            conflicts.append(f"{s.task_id}: suite_hash {s.suite_hash!r} != 本次 {suite_hash!r}")
         if abs(s.temperature - temperature) > 1e-9:
             conflicts.append(f"{s.task_id}: temperature {s.temperature} != 本次 {temperature}")
-        if s.max_tokens < max_tokens:
-            conflicts.append(f"{s.task_id}: max_tokens {s.max_tokens} < 本次基础预算 {max_tokens}")
+        if not s.requested_max_tokens:
+            conflicts.append(f"{s.task_id}: requested_max_tokens 未记录（历史样本），无法核实基础预算")
+        elif s.requested_max_tokens != max_tokens:
+            conflicts.append(f"{s.task_id}: requested_max_tokens {s.requested_max_tokens} != 本次基础预算 {max_tokens}")
     if conflicts:
         detail = "；".join(conflicts)
         raise SystemExit(

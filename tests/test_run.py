@@ -179,6 +179,7 @@ def _existing_sample(task_id: str, **overrides) -> Sample:
         "reasoning_effort": "默认",
         "temperature": 0.3,
         "max_tokens": 8192,
+        "requested_max_tokens": 8192,
         "suite_hash": "suite-a",
     }
     fields.update(overrides)
@@ -203,6 +204,7 @@ def _install_fake_call_once(monkeypatch, calls: list) -> None:
             reasoning_effort=effort or "默认",
             temperature=temperature,
             max_tokens=max_tokens,
+            requested_max_tokens=max_tokens,
             suite_hash=kwargs.get("suite_hash", ""),
         )
 
@@ -256,8 +258,13 @@ def test_execute_live_conflict_preserves_file_and_never_calls(tmp_path, monkeypa
     scenarios = [
         # (子目录名, 已有样本, 本次运行 kwargs)
         ("suite-hash", [_existing_sample("t1", suite_hash="suite-OTHER")], {}),
+        ("suite-hash-empty-stored", [_existing_sample("t1", suite_hash="")], {}),
+        ("suite-hash-empty-current", [_existing_sample("t1")], {"suite_hash": ""}),
         ("temperature", [_existing_sample("t1", temperature=0.7)], {}),
-        ("max-tokens-small", [_existing_sample("t1", max_tokens=4096)], {}),
+        ("requested-mismatch", [_existing_sample("t1", requested_max_tokens=4096)], {}),
+        # 旧基础预算 8192（实际也落盘 8192）在新基础 4096 下：实际值 >= 新预算不等于兼容。
+        ("requested-old-8192-vs-new-4096", [_existing_sample("t1")], {"max_tokens": 4096}),
+        ("requested-legacy-unknown", [_existing_sample("t1", requested_max_tokens=0)], {}),
         ("model", [_existing_sample("t1", model="other-model")], {}),
         ("effort", [_existing_sample("t1", reasoning_effort="low")], {}),
         (
@@ -278,12 +285,12 @@ def test_execute_live_conflict_preserves_file_and_never_calls(tmp_path, monkeypa
     assert calls == []
 
 
-def test_execute_live_resumes_escalated_max_tokens_and_legacy_empty_suite_hash(tmp_path, monkeypatch):
+def test_execute_live_resumes_escalated_budget_when_requested_matches(tmp_path, monkeypatch):
     monkeypatch.setenv("TEST_KEY", "sk-test")
     out = tmp_path / "out.jsonl"
-    # call_once 截断重试会落盘翻倍后的预算（16384 >= 本次基础 8192，兼容）；
-    # 历史样本 suite_hash 为空（未记录）同样兼容当前非空 hash。
-    _write_existing(out, [_existing_sample("t1", max_tokens=16384, suite_hash="")])
+    # 实际落盘预算是截断重试翻倍值（16384），基础预算 requested=8192 与本次一致 -> 可续跑；
+    # 派生的实际值本身不参与校验，也不因与基础值不同而冲突。
+    _write_existing(out, [_existing_sample("t1", max_tokens=16384, requested_max_tokens=8192)])
     calls = []
     _install_fake_call_once(monkeypatch, calls)
     tasks = {"t1": _task("t1"), "t2": _task("t2")}
@@ -292,3 +299,23 @@ def test_execute_live_resumes_escalated_max_tokens_and_legacy_empty_suite_hash(t
     lines = _read_lines(out)
     assert [line["task_id"] for line in lines] == ["t1", "t2"]
     assert lines[0]["max_tokens"] == 16384
+    assert lines[0]["requested_max_tokens"] == 8192
+
+
+def test_load_samples_tolerates_legacy_and_new_requested_field(tmp_path):
+    # 遗留文件缺少 requested_max_tokens -> 默认 0；新文件带该字段 -> 原样读回。
+    # score/audit 均经 load_samples(GROUPED) 读 Sample，新字段不破坏旧文件读取。
+    from tshu.score import load_samples_grouped
+
+    legacy = _existing_sample("t1").model_dump()
+    legacy.pop("requested_max_tokens")
+    current = _existing_sample("t2", requested_max_tokens=4096).model_dump()
+    out = tmp_path / "mixed.jsonl"
+    out.write_text(
+        json.dumps(legacy, ensure_ascii=False) + "\n" + json.dumps(current, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    grouped = load_samples_grouped([out])
+    by_id = {s.task_id: s for samples in grouped.values() for s in samples}
+    assert by_id["t1"].requested_max_tokens == 0
+    assert by_id["t2"].requested_max_tokens == 4096
