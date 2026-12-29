@@ -63,6 +63,8 @@ class Sample(BaseModel):
     reasoning_effort: str = ""
     temperature: float = 0.3
     max_tokens: int = 8192
+    # 本次运行要求的基础预算（截断重试前的 max_tokens 入参）；0 = 未记录（遗留样本）。
+    requested_max_tokens: int = 0
     suite_hash: str = ""
     sampled_at: str = ""
     response_model: str = ""
