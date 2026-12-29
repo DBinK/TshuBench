@@ -533,7 +533,7 @@ html.dark .tshu-sigma-label {
 }
 .tshu-sigma-bar-wrap {
   flex: 1;
-  height: 8px;
+  height: 10px;
   background: #e4e4e7;
   position: relative;
   overflow: hidden;
@@ -541,15 +541,30 @@ html.dark .tshu-sigma-label {
 html.dark .tshu-sigma-bar-wrap {
   background: #27272a;
 }
+.tshu-sigma-zero {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #71717a;
+  opacity: 0.7;
+}
 .tshu-sigma-bar-pos {
-  height: 100%;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
   background: #dc2626;
 }
 html.dark .tshu-sigma-bar-pos {
   background: #f87171;
 }
 .tshu-sigma-bar-neg {
-  height: 100%;
+  position: absolute;
+  right: 50%;
+  top: 0;
+  bottom: 0;
   background: #059669;
 }
 html.dark .tshu-sigma-bar-neg {
@@ -956,6 +971,280 @@ html.dark .tshu-scatter-tooltip {
   color: #f4f4f5;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
+
+/* ===== 模型两两 PK 对比 ===== */
+.tshu-compare-wrap {
+  padding: 16px;
+}
+.tshu-compare-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr);
+  border: 1px solid #e4e4e7;
+  background: #fafafa;
+  margin-bottom: 12px;
+}
+@media (max-width: 820px) {
+  .tshu-compare-board {
+    grid-template-columns: 1fr;
+  }
+}
+html.dark .tshu-compare-board {
+  border-color: #27272a;
+  background: #0f0f12;
+}
+.tshu-compare-side {
+  padding: 14px 16px;
+  min-width: 0;
+}
+.tshu-compare-side.a {
+  border-top: 3px solid #10b981;
+}
+.tshu-compare-side.b {
+  border-top: 3px solid #38bdf8;
+}
+.tshu-compare-label-b {
+  color: #0284c7;
+}
+html.dark .tshu-compare-label-b {
+  color: #38bdf8;
+}
+.tshu-compare-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 10px;
+  border-left: 1px solid #e4e4e7;
+  border-right: 1px solid #e4e4e7;
+  background: #f4f4f5;
+  text-align: center;
+}
+@media (max-width: 820px) {
+  .tshu-compare-center {
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid #e4e4e7;
+    border-bottom: 1px solid #e4e4e7;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+}
+html.dark .tshu-compare-center {
+  border-color: #27272a;
+  background: #141418;
+}
+.tshu-compare-select {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid #d4d4d8;
+  background: #ffffff;
+  color: #18181b;
+}
+html.dark .tshu-compare-select {
+  border-color: #3f3f46;
+  background: #09090b;
+  color: #f4f4f5;
+}
+.tshu-compare-score-big {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.tshu-compare-score-big.a { color: #059669; }
+html.dark .tshu-compare-score-big.a { color: #34d399; }
+.tshu-compare-score-big.b { color: #0284c7; }
+html.dark .tshu-compare-score-big.b { color: #38bdf8; }
+.tshu-compare-vs-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #71717a;
+}
+.tshu-compare-diff {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #18181b;
+}
+html.dark .tshu-compare-diff {
+  color: #f4f4f5;
+}
+.tshu-compare-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.tshu-ci-notice {
+  padding: 9px 12px;
+  font-size: 12px;
+  border: 1px solid #d4d4d8;
+  background: #f4f4f5;
+  color: #27272a;
+  margin-bottom: 12px;
+}
+.tshu-ci-notice.overlap {
+  border-color: #d97706;
+  background: rgba(245, 158, 11, 0.08);
+  color: #92400e;
+}
+.tshu-ci-notice.clear {
+  border-color: #059669;
+  background: rgba(16, 185, 129, 0.08);
+  color: #065f46;
+}
+html.dark .tshu-ci-notice.overlap {
+  border-color: #fbbf24;
+  background: rgba(245, 158, 11, 0.1);
+  color: #fde68a;
+}
+html.dark .tshu-ci-notice.clear {
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.1);
+  color: #a7f3d0;
+}
+.tshu-pk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 980px) {
+  .tshu-pk-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.tshu-pk-section {
+  border: 1px solid #e4e4e7;
+  background: #ffffff;
+  padding: 14px;
+}
+html.dark .tshu-pk-section {
+  border-color: #27272a;
+  background: #09090b;
+}
+.tshu-pk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3f3f46;
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #e4e4e7;
+}
+html.dark .tshu-pk-head {
+  color: #e4e4e7;
+  border-bottom-color: #27272a;
+}
+.tshu-pk-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 82px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f4f4f5;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.tshu-pk-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+html.dark .tshu-pk-row {
+  border-bottom-color: #18181b;
+}
+.tshu-pk-label {
+  text-align: center;
+  color: #52525b;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+html.dark .tshu-pk-label {
+  color: #d4d4d8;
+}
+.tshu-pk-val {
+  color: #71717a;
+  font-variant-numeric: tabular-nums;
+}
+.tshu-pk-val.win-a {
+  color: #059669;
+  font-weight: 800;
+}
+html.dark .tshu-pk-val.win-a {
+  color: #34d399;
+}
+.tshu-pk-val.win-b {
+  color: #0284c7;
+  font-weight: 800;
+}
+html.dark .tshu-pk-val.win-b {
+  color: #38bdf8;
+}
+.tshu-pk-track {
+  height: 12px;
+  background: #f4f4f5;
+  position: relative;
+  overflow: hidden;
+}
+html.dark .tshu-pk-track {
+  background: #18181b;
+}
+.tshu-pk-bar-a {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(270deg, #10b981, rgba(16, 185, 129, 0.55));
+}
+.tshu-pk-bar-b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, #38bdf8, rgba(56, 189, 248, 0.55));
+}
+.tshu-heat-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  vertical-align: middle;
+}
+.tshu-heat-bar {
+  display: inline-block;
+  width: 96px;
+  height: 9px;
+  background: linear-gradient(90deg, rgba(68, 1, 84, 0.55), rgba(49, 104, 142, 0.5), rgba(53, 183, 121, 0.45), rgba(253, 231, 37, 0.52));
+  border: 1px solid rgba(113, 113, 122, 0.35);
+}
+@media (forced-colors: active) {
+  .tshu-pk-bar-a,
+  .tshu-pk-bar-b,
+  .tshu-sigma-bar-pos,
+  .tshu-sigma-bar-neg {
+    border: 1px solid CanvasText;
+    background: Highlight;
+  }
+  .tshu-heat-bar {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+}
 </style>
 <!-- Cloudflare Web Analytics（DNS-only 站点手动接入） -->
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9dedcb56d1f0424e81e0f2d56f6b98c9"}'></script>
@@ -1031,9 +1320,10 @@ html.dark .tshu-scatter-tooltip {
       <!-- View Tabs -->
       <div class="tshu-tabs">
         <div class="tshu-tab-list" role="tablist" aria-label="视图切换" @keydown="onTabKeydown($event)">
-          <button type="button" id="tab-main" role="tab" :aria-selected="viewTab === 'main'" :tabindex="viewTab === 'main' ? 0 : -1" @click="viewTab = 'main'" class="tshu-tab-btn touch-target">主榜</button>
-          <button type="button" id="tab-style" role="tab" :aria-selected="viewTab === 'style'" :tabindex="viewTab === 'style' ? 0 : -1" @click="viewTab = 'style'" class="tshu-tab-btn touch-target">沟通特征</button>
-          <button type="button" id="tab-cluster" role="tab" :aria-selected="viewTab === 'cluster'" :tabindex="viewTab === 'cluster' ? 0 : -1" @click="viewTab = 'cluster'" class="tshu-tab-btn touch-target">风格聚类</button>
+          <button type="button" id="tab-main" role="tab" :aria-selected="viewTab === 'main'" :tabindex="viewTab === 'main' ? 0 : -1" @click="setViewTab('main')" class="tshu-tab-btn touch-target">主榜</button>
+          <button type="button" id="tab-style" role="tab" :aria-selected="viewTab === 'style'" :tabindex="viewTab === 'style' ? 0 : -1" @click="setViewTab('style')" class="tshu-tab-btn touch-target">沟通特征</button>
+          <button type="button" id="tab-cluster" role="tab" :aria-selected="viewTab === 'cluster'" :tabindex="viewTab === 'cluster' ? 0 : -1" @click="setViewTab('cluster')" class="tshu-tab-btn touch-target">风格聚类</button>
+          <button type="button" id="tab-compare" role="tab" :aria-selected="viewTab === 'compare'" :tabindex="viewTab === 'compare' ? 0 : -1" @click="setViewTab('compare')" class="tshu-tab-btn touch-target">模型对比</button>
         </div>
         <button v-if="viewTab === 'main'" type="button" @click="showWeights = !showWeights" :aria-expanded="showWeights" :class="{ active: showWeights || isCustomWeights }" class="tshu-tab-toggle touch-target">
           ⚙ 自定义权重<span v-if="isCustomWeights">（已调整）</span>
@@ -1064,7 +1354,7 @@ html.dark .tshu-scatter-tooltip {
       </div>
 
       <!-- Controls / Filters Docked Directly Atop Table -->
-      <div v-show="viewTab !== 'cluster'" class="border-b border-zinc-200 dark:border-zinc-800 flex flex-col xl:flex-row items-stretch justify-between text-sm font-mono">
+      <div v-show="viewTab === 'main' || viewTab === 'style'" class="border-b border-zinc-200 dark:border-zinc-800 flex flex-col xl:flex-row items-stretch justify-between text-sm font-mono">
         <div class="flex-1 min-w-0">
           <input type="text" id="search-input" aria-label="搜索模型名称、厂商或底层代号" placeholder="🔍 搜索模型名称、厂商、底层代号..." @input="search = $event.target.value.trim(); page = 1" class="touch-target w-full bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-500 px-4 py-3 text-sm font-sans border-b xl:border-b-0 xl:border-r border-zinc-200 dark:border-zinc-800 focus:bg-zinc-100 dark:focus:bg-zinc-900 transition-colors" />
         </div>
@@ -1233,6 +1523,7 @@ html.dark .tshu-scatter-tooltip {
                         <div class="font-bold text-sm sm:text-base text-zinc-900 dark:text-zinc-100 font-mono tracking-tight flex flex-wrap items-center gap-2">
                           <span>// {{ item.name }} ({{ activeEffort(item) }}) · 六维病灶诊断</span>
                           <a :href="rawUrl(item)" target="_blank" rel="noopener" class="text-xs font-normal text-emerald-600 dark:text-emerald-400 hover:underline">原始样本 ↗</a>
+                          <button type="button" @click.stop="sendToCompare(item)" class="tshu-preset-btn touch-target" style="padding: 2px 8px; font-size: 11px;">⇄ 加入对比</button>
                         </div>
                         <div class="text-xs font-mono text-zinc-500 dark:text-zinc-400">天书指数：<span class="text-emerald-600 dark:text-emerald-400 font-bold text-sm">{{ activeOf(item).tshu_score.toFixed(2) }}</span> · 95% 置信区间 [{{ activeOf(item).ci_lower.toFixed(1) }}, {{ activeOf(item).ci_upper.toFixed(1) }}]</div>
                       </div>
@@ -1251,12 +1542,13 @@ html.dark .tshu-scatter-tooltip {
                             <div v-for="fp in modelFingerprint(item)" :key="fp.key" class="tshu-sigma-row">
                               <span class="tshu-sigma-label">{{ fp.label }}</span>
                               <div class="tshu-sigma-bar-wrap">
-                                <div :class="fp.z >= 0 ? 'tshu-sigma-bar-pos' : 'tshu-sigma-bar-neg'" :style="{ width: Math.min(100, Math.abs(fp.z) * 38) + '%' }"></div>
+                                <span class="tshu-sigma-zero" aria-hidden="true"></span>
+                                <div :class="fp.z >= 0 ? 'tshu-sigma-bar-pos' : 'tshu-sigma-bar-neg'" :style="{ width: Math.min(50, Math.abs(fp.z) * 18) + '%' }"></div>
                               </div>
                               <span :class="fp.z >= 0 ? 'tshu-sigma-pos' : 'tshu-sigma-neg'" class="tshu-sigma-val">{{ fp.z >= 0 ? '+' : '' }}{{ fp.z.toFixed(2) }}σ</span>
                             </div>
                           </div>
-                          <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-2">红色高于均值（病灶更明显），绿色低于均值（表达更克制）。</div>
+                          <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-2">中线为全体均值 0σ：向左绿色更克制，向右红色更明显。</div>
                         </div>
                         <div v-if="activeStyle(item)" class="tshu-card-box">
                           <div class="font-mono text-xs text-zinc-600 dark:text-zinc-300 font-bold">// 沟通特征（不计入总分）</div>
@@ -1323,7 +1615,8 @@ html.dark .tshu-scatter-tooltip {
       <!-- Communication Characteristics Tab -->
       <div role="tabpanel" aria-labelledby="tab-style" v-show="viewTab === 'style'">
         <div class="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-900/40 text-xs font-sans text-zinc-600 dark:text-zinc-300">
-          以下指标直接从每条正文提取，<strong>不计入天书指数</strong>，仅描述各模型的默认写作习惯。单元格底色按全体模型的百分位着色（越深表示该指标越偏高，点击表头排序）。
+          以下指标直接从每条正文提取，<strong>不计入天书指数</strong>，仅描述各模型的默认写作习惯。单元格底色按全体百分位着色（悬停查看 Pxx，点击表头排序）。
+          <span class="tshu-heat-legend"><span>低 P0</span><span class="tshu-heat-bar" aria-hidden="true"></span><span>高 P100</span></span>
         </div>
         <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="style-table-caption">
           <table id="style-table">
@@ -1408,6 +1701,92 @@ html.dark .tshu-scatter-tooltip {
                 <span class="tshu-member-chip-name">{{ m.name }}</span>
                 <span class="text-zinc-500 dark:text-zinc-400 shrink-0">{{ m.tshu_score.toFixed(1) }}</span>
               </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pairwise Model Comparison Tab -->
+      <div role="tabpanel" aria-labelledby="tab-compare" v-show="viewTab === 'compare'">
+        <div class="px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/60 dark:bg-zinc-900/40 text-xs font-sans text-zinc-600 dark:text-zinc-300">
+          任意选择两款模型并排对比 <strong>六维病灶（越低越克制）</strong> 与 <strong>沟通特征</strong>。URL 会自动记录当前对比组合，可直接复制地址分享。
+        </div>
+        <div class="tshu-compare-wrap" v-if="compareModelA && compareModelB">
+          <div class="tshu-compare-quick" role="group" aria-label="快捷对决组合">
+            <span class="text-zinc-500 dark:text-zinc-400">快捷对决：</span>
+            <button type="button" v-for="qp in compareQuickPairs" :key="qp.label" @click="applyQuickCompare(qp)" :aria-pressed="compareA === qp.a && compareB === qp.b" :class="{ active: compareA === qp.a && compareB === qp.b }" class="tshu-preset-btn touch-target" style="padding: 3px 9px; font-size: 11px;">{{ qp.label }}</button>
+          </div>
+
+          <div class="tshu-compare-board">
+            <div class="tshu-compare-side a">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <label for="compare-select-a" class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold tracking-wider">SIDE A</label>
+                <span class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">#{{ compareModelA.rank }} · {{ compareModelA.provider }} · {{ compareModelA.effort }}</span>
+              </div>
+              <select id="compare-select-a" v-model="compareA" @change="onCompareChange()" class="tshu-compare-select touch-target">
+                <option v-for="m in rawData" :key="m.model" :value="m.model">#{{ m.rank }} {{ m.name }} ({{ m.tshu_score.toFixed(2) }})</option>
+              </select>
+              <div class="flex items-baseline justify-between gap-2 mt-3">
+                <span class="tshu-compare-score-big a">{{ compareModelA.tshu_score.toFixed(2) }}</span>
+                <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400">CI [{{ compareModelA.ci_lower.toFixed(1) }}, {{ compareModelA.ci_upper.toFixed(1) }}]</span>
+              </div>
+            </div>
+
+            <div class="tshu-compare-center">
+              <div class="tshu-compare-vs-badge">VS</div>
+              <div class="tshu-compare-diff">Δ {{ Math.abs(compareModelA.tshu_score - compareModelB.tshu_score).toFixed(2) }}</div>
+              <div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">{{ compareModelA.tshu_score === compareModelB.tshu_score ? '打平' : (compareModelA.tshu_score < compareModelB.tshu_score ? 'A 更克制' : 'B 更克制') }}</div>
+              <button type="button" @click="swapCompare()" class="tshu-preset-btn touch-target" style="padding: 3px 9px; font-size: 11px;">⇄ 互换</button>
+            </div>
+
+            <div class="tshu-compare-side b">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <label for="compare-select-b" class="tshu-compare-label-b text-[11px] font-mono font-bold tracking-wider">SIDE B</label>
+                <span class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">#{{ compareModelB.rank }} · {{ compareModelB.provider }} · {{ compareModelB.effort }}</span>
+              </div>
+              <select id="compare-select-b" v-model="compareB" @change="onCompareChange()" class="tshu-compare-select touch-target">
+                <option v-for="m in rawData" :key="m.model" :value="m.model">#{{ m.rank }} {{ m.name }} ({{ m.tshu_score.toFixed(2) }})</option>
+              </select>
+              <div class="flex items-baseline justify-between gap-2 mt-3">
+                <span class="tshu-compare-score-big b">{{ compareModelB.tshu_score.toFixed(2) }}</span>
+                <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400">CI [{{ compareModelB.ci_lower.toFixed(1) }}, {{ compareModelB.ci_upper.toFixed(1) }}]</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="tshu-ci-notice" :class="compareCiOverlap ? 'overlap' : 'clear'">
+            <strong v-if="compareCiOverlap">置信区间有重叠</strong><strong v-else>置信区间未重叠</strong>：
+            <span v-if="compareCiOverlap">两款模型总分差 {{ Math.abs(compareModelA.tshu_score - compareModelB.tshu_score).toFixed(2) }}，95% Bootstrap 区间存在交叉，单凭总分不宜武断判高下，建议看下方分项差异。</span>
+            <span v-else>两款模型总分差 {{ Math.abs(compareModelA.tshu_score - compareModelB.tshu_score).toFixed(2) }}，<strong>{{ compareModelA.tshu_score < compareModelB.tshu_score ? compareModelA.name : compareModelB.name }}</strong> 的 95% CI 整体更低。</span>
+          </div>
+
+          <div class="tshu-pk-grid">
+            <div class="tshu-pk-section">
+              <div class="tshu-pk-head">
+                <span>// 六维病灶对比</span>
+                <span class="font-normal text-[11px] text-zinc-500 dark:text-zinc-400">高亮数字为更低/更克制</span>
+              </div>
+              <div v-for="row in compareMetricRows" :key="row.key" class="tshu-pk-row">
+                <span class="text-right tshu-pk-val" :class="{ 'win-a': row.aVal < row.bVal }"><span v-if="row.aVal < row.bVal" aria-hidden="true">✓ </span>{{ row.aVal.toFixed(1) }}<span v-if="row.aVal < row.bVal" class="visually-hidden">（更低）</span></span>
+                <div class="tshu-pk-track"><div class="tshu-pk-bar-a" :style="{ width: row.aPct + '%' }"></div></div>
+                <span class="tshu-pk-label">{{ row.label }}</span>
+                <div class="tshu-pk-track"><div class="tshu-pk-bar-b" :style="{ width: row.bPct + '%' }"></div></div>
+                <span class="text-left tshu-pk-val" :class="{ 'win-b': row.bVal < row.aVal }">{{ row.bVal.toFixed(1) }}<span v-if="row.bVal < row.aVal" aria-hidden="true"> ✓</span><span v-if="row.bVal < row.aVal" class="visually-hidden">（更低）</span></span>
+              </div>
+            </div>
+
+            <div class="tshu-pk-section">
+              <div class="tshu-pk-head">
+                <span>// 沟通特征对比</span>
+                <span class="font-normal text-[11px] text-zinc-500 dark:text-zinc-400">不计入总分</span>
+              </div>
+              <div v-for="row in compareStyleRows" :key="row.key" class="tshu-pk-row">
+                <span class="text-right tshu-pk-val">{{ formatStyleVal(row.aVal, row.suffix) }}</span>
+                <div class="tshu-pk-track"><div class="tshu-pk-bar-a" :style="{ width: row.aPct + '%' }"></div></div>
+                <span class="tshu-pk-label">{{ row.label }}</span>
+                <div class="tshu-pk-track"><div class="tshu-pk-bar-b" :style="{ width: row.bPct + '%' }"></div></div>
+                <span class="text-left tshu-pk-val">{{ formatStyleVal(row.bVal, row.suffix) }}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1704,6 +2083,8 @@ document.addEventListener('DOMContentLoaded', function () {
     ],
     hoveredClusterPt: null,
     activeClusterId: null,
+    compareA: rawData[0] ? rawData[0].model : '',
+    compareB: rawData[1] ? rawData[1].model : (rawData[0] ? rawData[0].model : ''),
     styleSortKey: 'avg_chars',
     styleSortAsc: false,
     styleColumns: [
@@ -1905,6 +2286,88 @@ document.addEventListener('DOMContentLoaded', function () {
       return computeClusters(rawData, 5, this.metricLabels);
     },
 
+    get compareQuickPairs() {
+      var list = [];
+      if (rawData.length >= 2) {
+        list.push({ label: '#1 vs #2', a: rawData[0].model, b: rawData[1].model });
+        list.push({ label: '榜首 vs 榜尾', a: rawData[0].model, b: rawData[rawData.length - 1].model });
+      }
+      var google = rawData.find(function (m) { return m.provider === 'Google'; });
+      var openai = rawData.find(function (m) { return m.provider === 'OpenAI'; });
+      var anthropic = rawData.find(function (m) { return m.provider === 'Anthropic'; });
+      if (google && anthropic) {
+        list.push({ label: 'Google vs Anthropic', a: google.model, b: anthropic.model });
+      }
+      if (anthropic && openai) {
+        list.push({ label: 'Anthropic vs OpenAI', a: anthropic.model, b: openai.model });
+      }
+      return list;
+    },
+
+    get compareModelA() {
+      var self = this;
+      return rawData.find(function (m) { return m.model === self.compareA; }) || rawData[0] || null;
+    },
+
+    get compareModelB() {
+      var self = this;
+      return rawData.find(function (m) { return m.model === self.compareB; }) || rawData[1] || rawData[0] || null;
+    },
+
+    get compareCiOverlap() {
+      var a = this.compareModelA, b = this.compareModelB;
+      if (!a || !b) return true;
+      return !(a.ci_upper < b.ci_lower || b.ci_upper < a.ci_lower);
+    },
+
+    get compareMetricRows() {
+      var a = this.compareModelA, b = this.compareModelB;
+      if (!a || !b) return [];
+      var self = this;
+      return METRIC_KEYS.map(function (k) {
+        var av = Number(a.metrics[k] || 0);
+        var bv = Number(b.metrics[k] || 0);
+        var mx = Math.max(av, bv, 1);
+        return {
+          key: k,
+          label: self.metricLabels[k][0],
+          aVal: av,
+          bVal: bv,
+          aPct: Math.round((av / mx) * 100),
+          bPct: Math.round((bv / mx) * 100)
+        };
+      });
+    },
+
+    get compareStyleRows() {
+      var a = this.compareModelA, b = this.compareModelB;
+      if (!a || !b) return [];
+      var keys = [
+        { key: 'avg_chars', label: '均字数', suffix: '' },
+        { key: 'avg_sent_len', label: '均句长', suffix: '' },
+        { key: 'avg_headings', label: '均标题', suffix: '' },
+        { key: 'avg_table_rows', label: '均表行', suffix: '' },
+        { key: 'bold_per_1k', label: '粗体/千字', suffix: '' },
+        { key: 'em_dash_per_1k', label: '破折号/千字', suffix: '' },
+        { key: 'emoji_per_1k', label: 'Emoji/千字', suffix: '' },
+        { key: 'question_end_pct', label: '问句结尾', suffix: '%' }
+      ];
+      return keys.map(function (c) {
+        var av = Number((a.style_profile || {})[c.key] || 0);
+        var bv = Number((b.style_profile || {})[c.key] || 0);
+        var mx = Math.max(av, bv, 0.01);
+        return {
+          key: c.key,
+          label: c.label,
+          suffix: c.suffix,
+          aVal: av,
+          bVal: bv,
+          aPct: (av === 0 && bv === 0) ? 0 : Math.round((av / mx) * 100),
+          bPct: (av === 0 && bv === 0) ? 0 : Math.round((bv / mx) * 100)
+        };
+      });
+    },
+
     get clusterPlot() {
       var clusters = this.styleClusters;
       if (!rawData.length) return { points: [], hulls: [], xLabel: 'PC1', yLabel: 'PC2' };
@@ -2100,12 +2563,112 @@ document.addEventListener('DOMContentLoaded', function () {
 
     styleHeatBg: function (key, val) {
       var pct = this.stylePct(key, val);
-      var alpha = (0.04 + (pct / 100) * 0.24).toFixed(3);
-      return { backgroundColor: 'rgba(16, 185, 129, ' + alpha + ')' };
+      // 经典热成像仪配色（Viridis）：深紫 -> 蓝 -> 青绿 -> 亮黄
+      var stops = [
+        [68, 1, 84],      // P0: #440154
+        [49, 104, 142],   // P33: #31688e
+        [53, 183, 121],   // P66: #35b779
+        [253, 231, 37]    // P100: #fde725
+      ];
+      var t = Math.max(0, Math.min(1, pct / 100)) * (stops.length - 1);
+      var i = Math.min(stops.length - 2, Math.floor(t));
+      var f = t - i;
+      var r = Math.round(stops[i][0] + (stops[i + 1][0] - stops[i][0]) * f);
+      var g = Math.round(stops[i][1] + (stops[i + 1][1] - stops[i][1]) * f);
+      var b = Math.round(stops[i][2] + (stops[i + 1][2] - stops[i][2]) * f);
+      var alpha = 0.28 + (pct / 100) * 0.14;
+      // 计算与当前主题底色合成后的相对亮度，动态选择高对比文字色
+      var isDark = this.theme === 'dark' || (this.theme === 'system' && darkMedia.matches);
+      var bgBase = isDark ? [9, 9, 11] : [255, 255, 255];
+      var er = r * alpha + bgBase[0] * (1 - alpha);
+      var eg = g * alpha + bgBase[1] * (1 - alpha);
+      var eb = b * alpha + bgBase[2] * (1 - alpha);
+      var lum = (0.2126 * er + 0.7152 * eg + 0.0722 * eb) / 255;
+      var fg = lum > 0.5 ? '#18181b' : '#f4f4f5';
+      return {
+        backgroundColor: 'rgba(' + r + ', ' + g + ', ' + b + ', ' + alpha.toFixed(3) + ')',
+        color: fg
+      };
+    },
+
+    onCompareChange: function () {
+      this.syncHash();
+      if (this.compareModelA && this.compareModelB) {
+        this.announcement = '正在对比 ' + this.compareModelA.name + ' 与 ' + this.compareModelB.name;
+      }
+    },
+
+    applyQuickCompare: function (pair) {
+      this.compareA = pair.a;
+      this.compareB = pair.b;
+      this.onCompareChange();
+    },
+
+    setViewTab: function (tab) {
+      this.viewTab = tab;
+      this.syncHash();
+    },
+
+    sendToCompare: function (item) {
+      if (this.compareA === item.model) {
+        this.viewTab = 'compare';
+        this.syncHash();
+        return;
+      }
+      this.compareB = this.compareA;
+      this.compareA = item.model;
+      this.viewTab = 'compare';
+      this.syncHash();
+    },
+
+    swapCompare: function () {
+      var tmp = this.compareA;
+      this.compareA = this.compareB;
+      this.compareB = tmp;
+      this.onCompareChange();
+    },
+
+    syncHash: function () {
+      try {
+        var params = new URLSearchParams();
+        if (this.viewTab && this.viewTab !== 'main') params.set('tab', this.viewTab);
+        if (this.activePreset && this.activePreset !== 'default') params.set('preset', this.activePreset);
+        if (this.viewTab === 'compare') {
+          if (this.compareA) params.set('a', this.compareA);
+          if (this.compareB) params.set('b', this.compareB);
+        }
+        var qs = params.toString();
+        history.replaceState(null, '', qs ? ('#' + qs) : location.pathname + location.search);
+      } catch (_e) {}
+    },
+
+    loadHash: function () {
+      try {
+        var raw = (location.hash || '').replace(/^#/, '');
+        if (!raw) return;
+        var params = new URLSearchParams(raw);
+        var tab = params.get('tab');
+        if (tab === 'main' || tab === 'style' || tab === 'cluster' || tab === 'compare') {
+          this.viewTab = tab;
+        }
+        var presetId = params.get('preset');
+        if (presetId) {
+          var found = this.weightPresets.find(function (p) { return p.id === presetId; });
+          if (found) {
+            this.activePreset = found.id;
+            this.weights = Object.assign({}, found.weights);
+            this.showWeights = true;
+          }
+        }
+        var a = params.get('a');
+        var b = params.get('b');
+        if (a && rawData.some(function (m) { return m.model === a; })) this.compareA = a;
+        if (b && rawData.some(function (m) { return m.model === b; })) this.compareB = b;
+      } catch (_e) {}
     },
 
     onTabKeydown: function (e) {
-      var order = ['main', 'style', 'cluster'];
+      var order = ['main', 'style', 'cluster', 'compare'];
       var idx = order.indexOf(this.viewTab);
       if (idx < 0) return;
       var next = idx;
@@ -2117,6 +2680,7 @@ document.addEventListener('DOMContentLoaded', function () {
       e.preventDefault();
       var id = order[next];
       this.viewTab = id;
+      this.syncHash();
       PetiteVue.nextTick(function () {
         var el = document.getElementById('tab-' + id);
         if (el) el.focus();
@@ -2154,17 +2718,20 @@ document.addEventListener('DOMContentLoaded', function () {
       this.activePreset = preset.id;
       this.weights = Object.assign({}, preset.weights);
       this.page = 1;
+      this.syncHash();
     },
 
     onWeightChange: function () {
       this.activePreset = '';
       this.page = 1;
+      this.syncHash();
     },
 
     resetWeights: function () {
       this.activePreset = 'default';
       this.weights = Object.assign({}, DEFAULT_WEIGHTS);
       this.page = 1;
+      this.syncHash();
     },
 
     jumpToModel: function (modelItem) {
@@ -2242,6 +2809,7 @@ document.addEventListener('DOMContentLoaded', function () {
   };
 
   try { app.theme = localStorage.getItem('tshu-theme') || 'system'; } catch (_e) {}
+  app.loadHash();
   darkMedia.addEventListener('change', function () {
     if (app.theme === 'system') app.applyTheme();
   });
