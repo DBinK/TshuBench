@@ -361,11 +361,74 @@ MODEL_BRANDS: dict[str, tuple[str, str]] = {
 }
 
 
+_TOKEN_CANONICAL: dict[str, str] = {
+    "gpt": "GPT",
+    "glm": "GLM",
+    "deepseek": "DeepSeek",
+    "mimo": "MiMo",
+    "minicpm": "MiniCPM",
+    "minimax": "MiniMax",
+    "longcat": "LongCat",
+    "swe": "SWE",
+    "it": "IT",
+    "vl": "VL",
+}
+
+_PROVIDER_CANONICAL: dict[str, str] = {
+    "openai": "OpenAI",
+    "anthropic": "Anthropic",
+    "google": "Google",
+    "deepseek": "DeepSeek",
+    "zhipu": "Zhipu",
+    "alibaba": "Alibaba",
+    "qwen": "Alibaba",
+    "tencent": "Tencent",
+    "xiaomi": "Xiaomi",
+    "moonshot": "Moonshot",
+    "minimax": "MiniMax",
+    "meta": "Meta",
+    "nvidia": "NVIDIA",
+    "xai": "xAI",
+    "stepfun": "StepFun",
+    "devin": "Devin",
+    "inception": "Inception",
+    "longcat": "LongCat",
+    "reflection": "Reflection",
+}
+
+
+def _format_model_name(raw_model_part: str) -> str:
+    base_name, _, tag = raw_model_part.partition(":")
+    tokens: list[str] = []
+    for tok in base_name.split("-"):
+        low = tok.lower()
+        if low in _TOKEN_CANONICAL:
+            tokens.append(_TOKEN_CANONICAL[low])
+        elif low.startswith("minicpm"):
+            tokens.append("MiniCPM" + tok[7:])
+        elif re.fullmatch(r"a?\d+(?:\.\d+)?[bm]", tok, re.IGNORECASE):
+            tokens.append(tok.upper())
+        elif re.fullmatch(r"v\d+(?:\.\d+)?", tok, re.IGNORECASE):
+            tokens.append("V" + tok[1:])
+        else:
+            tokens.append(tok.title())
+
+    name = " ".join(tokens)
+    name = re.sub(r"\b(GPT|GLM|SWE) (\d+(?:\.\d+)?)\b", r"\1-\2", name)
+    name = re.sub(r"\bMiniCPM V\b", "MiniCPM-V", name)
+    name = re.sub(r"\b(Claude (?:Haiku|Sonnet|Opus)) (\d+) (\d+)\b", r"\1 \2.\3", name)
+    name = re.sub(r"\b(SWE-\d+) (\d+)\b", r"\1.\2", name)
+
+    if tag:
+        name = f"{name} ({tag.capitalize()})"
+    return name
+
+
 def parse_model_display(model: str) -> tuple[str, str]:
     if model in MODEL_BRANDS:
         return MODEL_BRANDS[model]
     parts = model.split("/")
-    name = parts[-1].replace("-", " ").title()
+    name = _format_model_name(parts[-1])
     model_part = parts[-1].lower()
     for brand, provider in [
         ("gemini", "Google"),
@@ -382,13 +445,20 @@ def parse_model_display(model: str) -> tuple[str, str]:
         ("kimi", "Moonshot"),
         ("minimax", "MiniMax"),
         ("muse", "Meta"),
+        ("nemotron", "NVIDIA"),
+        ("grok", "xAI"),
+        ("mercury", "Inception"),
+        ("longcat", "LongCat"),
     ]:
         if brand == "hy":
             if re.search(r"hy\d", model_part):
                 return (name, provider)
         elif brand in model_part:
             return (name, provider)
-    return (name, parts[0] if len(parts) > 1 else "Other")
+    if len(parts) > 1:
+        raw_provider = parts[0]
+        return (name, _PROVIDER_CANONICAL.get(raw_provider.lower(), raw_provider))
+    return (name, "Other")
 
 
 @lru_cache(maxsize=None)

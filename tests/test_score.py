@@ -89,3 +89,33 @@ def test_parse_model_display_hy_requires_digit():
     assert parse_model_display("other/hydra-7b")[1] == "other"
     assert parse_model_display("other/hybrid-70b")[1] == "other"
     assert parse_model_display("google/gemini-4-hydrogen")[1] == "Google"
+
+
+def test_parse_model_display_formatting_and_providers():
+    from tshu.score import parse_model_display
+
+    cases = [
+        ("codex/gpt-6.2-sol", ("GPT-6.2 Sol", "OpenAI")),
+        ("codex/gpt-6.3-astra", ("GPT-6.3 Astra", "OpenAI")),
+        ("codex/gpt-5.6-luna", ("GPT-5.6 Luna", "OpenAI")),
+        ("codex/gpt-6-astra", ("GPT-6 Astra", "OpenAI")),
+        ("amd-cloud/DeepSeek-V4.1-Flash", ("DeepSeek V4.1 Flash", "DeepSeek")),
+        ("amd-cloud/GLM-5.3-Flash", ("GLM-5.3 Flash", "Zhipu")),
+        ("amd-cloud/MiMo-V2.6-Flash", ("MiMo V2.6 Flash", "Xiaomi")),
+        ("amd-cloud/MiniCPM-V-4.7-35B-A3B", ("MiniCPM-V 4.7 35B A3B", "OpenBMB")),
+        ("amd-cloud/MiniCPM5-2B", ("MiniCPM5 2B", "OpenBMB")),
+        ("minimax/minimax-m3", ("MiniMax M3", "MiniMax")),
+        ("longcat/longcat-2.5", ("LongCat 2.5", "LongCat")),
+        ("amd-cloud/Gemma-4-31B-IT", ("Gemma 4 31B IT", "Google")),
+        ("google/gemma-4-31b-it:free", ("Gemma 4 31B IT (Free)", "Google")),
+        ("nvidia/nemotron-3.5-super-vl:free", ("Nemotron 3.5 Super VL (Free)", "NVIDIA")),
+        ("opencode-go/claude-haiku-5-5", ("Claude Haiku 5.5", "Anthropic")),
+        ("devin/swe-2-1", ("SWE-2.1", "Devin")),
+        ("devin/swe-2-flash", ("SWE-2 Flash", "Devin")),
+        ("inception/mercury-3", ("Mercury 3", "Inception")),
+        ("reflection/beam", ("Beam", "Reflection")),
+        ("stepfun/step-5-preview", ("Step 5 Preview", "StepFun")),
+        ("xai/grok-4.7", ("Grok 4.7", "xAI")),
+    ]
+    for model_id, expected in cases:
+        assert parse_model_display(model_id) == expected
